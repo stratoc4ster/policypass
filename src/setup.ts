@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { Address, Keypair, Operation, scValToNative, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
-import { addr, external, i128, NETWORK, type RuleKey, server, signForAccount, submit, sym, u32, vec, XLM } from './stellar.ts';
+import { Address, Keypair, Operation, scValToNative, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { addr, external, i128, NETWORK, type RuleKey, server, signForAccount, submit, sym, u32, vec, type Wallet, XLM } from './stellar.ts';
 
 export const UNIT = 10_000_000n;
 export const DAY = 17_280; // ledgers at 5 s
@@ -19,7 +19,7 @@ export async function deploy(payer: Keypair, name: string, args: xdr.ScVal[] = [
 }
 
 /** Call a contract as the smart account, authorized by `k` through its rule. */
-export async function invokeAs(k: RuleKey, payer: Keypair, target: string, fn: string, args: xdr.ScVal[]) {
+export async function invokeAs(k: RuleKey | Wallet, payer: Keypair, target: string, fn: string, args: xdr.ScVal[]) {
   const op = Operation.invokeContractFunction({ contract: target, function: fn, args });
   const account = await server.getAccount(payer.publicKey());
   const sim = await server.simulateTransaction(new TransactionBuilder(account, { fee: '100', networkPassphrase: NETWORK }).addOperation(op).setTimeout(60).build());
@@ -35,19 +35,26 @@ export async function createAccount(payer: Keypair, owner: Keypair, verifier: st
   return account;
 }
 
-/** The owner gives `agent` a 30-day rule on XLM with one policy; returns the agent's key for that rule. */
-export async function addAgentRule(owner: RuleKey, payer: Keypair, agent: Keypair, name: string, policy: string, params: xdr.ScVal) {
+/** The owner adds a 30-day rule on XLM for these signers (External signer ScVals) and policies; returns its id. */
+export async function addRule(owner: RuleKey, payer: Keypair, name: string, signers: xdr.ScVal[], policies: [string, xdr.ScVal][]) {
   const { sequence } = await server.getLatestLedger();
   const added = await invokeAs(owner, payer, owner.account, 'add_context_rule', [
-    vec([sym('CallContract'), addr(XLM)]), xdr.ScVal.scvString(name), u32(sequence + 30 * DAY), vec([external(owner.verifier, agent)]),
-    xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: addr(policy), val: params })]),
+    vec([sym('CallContract'), addr(XLM)]), xdr.ScVal.scvString(name), u32(sequence + 30 * DAY), vec(signers),
+    // A Soroban map's keys must be sorted: policies by contract id.
+    xdr.ScVal.scvMap([...policies].sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b)))
+      .map(([policy, params]) => new xdr.ScMapEntry({ key: addr(policy), val: params }))),
   ]);
-  const rule: number = scValToNative(added.returnValue!).id;
-  return { key: { account: owner.account, rule, verifier: owner.verifier, key: agent } satisfies RuleKey, hash: added.hash };
+  return { rule: scValToNative(added.returnValue!).id as number, hash: added.hash };
+}
+
+/** The owner gives `agent` a 30-day rule on XLM with one policy; returns the agent's key for that rule. */
+export async function addAgentRule(owner: RuleKey, payer: Keypair, agent: Keypair, name: string, policy: string, params: xdr.ScVal) {
+  const { rule, hash } = await addRule(owner, payer, name, [external(owner.verifier, agent)], [[policy, params]]);
+  return { key: { account: owner.account, rule, verifier: owner.verifier, key: agent } satisfies RuleKey, hash };
 }
 
 /** The x402 client signer for a smart account: auth entries are signed for the agent's rule. */
-export const clientSigner = (k: RuleKey) => ({
+export const clientSigner = (k: RuleKey | Wallet) => ({
   address: k.account,
   signAuthEntry: async (): Promise<never> => { throw new Error('a contract account signs through authorizeEntry'); },
   authorizeEntry: (entry: xdr.SorobanAuthorizationEntry, _signer: unknown, validUntil: number) => signForAccount(k, entry, validUntil),

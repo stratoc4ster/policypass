@@ -1,4 +1,4 @@
-import { Address, authorizeEntry, hash, Keypair, nativeToScVal, Networks, rpc, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { Address, authorizeEntry, hash, Keypair, nativeToScVal, Networks, rpc, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 
 export const RPC_URL = process.env.RPC_URL ?? 'https://soroban-testnet.stellar.org';
 export const NETWORK = Networks.TESTNET;
@@ -35,19 +35,34 @@ export async function submit(source: Keypair, op: xdr.Operation) {
 /** OpenZeppelin smart account signer kinds: a key checked by a verifier contract. */
 export const external = (verifier: string, key: Keypair) => vec([sym('External'), addr(verifier), bytes(key.rawPublicKey())]);
 
-/** One key that signs for an OpenZeppelin smart account through one context rule. */
+/** One signer of an OpenZeppelin smart account: a key checked by a verifier contract, and how it signs a digest. */
+export interface AccountSigner { verifier: string; key: Uint8Array; sign(digest: Uint8Array): xdr.ScVal }
+
+/** The signers that together authorize payments from an OpenZeppelin smart account through one context rule. */
+export interface Wallet { account: string; rule: number; signers: AccountSigner[] }
+
+/** One Ed25519 key that signs for an OpenZeppelin smart account through one context rule. */
 export interface RuleKey { account: string; rule: number; verifier: string; key: Keypair }
 
+export const ed25519Signer = (verifier: string, key: Keypair): AccountSigner =>
+  ({ verifier, key: key.rawPublicKey(), sign: (digest) => bytes(key.sign(Buffer.from(digest))) });
+export const asWallet = (k: RuleKey | Wallet): Wallet => ('signers' in k ? k : { account: k.account, rule: k.rule, signers: [ed25519Signer(k.verifier, k.key)] });
+const signerId = (s: AccountSigner) => vec([sym('External'), addr(s.verifier), bytes(s.key)]);
+// A Soroban map's keys must be sorted; External signers compare by verifier, then by key bytes.
+const bySignerId = (a: AccountSigner, b: AccountSigner) =>
+  Buffer.compare(StrKey.decodeContract(a.verifier), StrKey.decodeContract(b.verifier)) || Buffer.compare(Buffer.from(a.key), Buffer.from(b.key));
+
 /**
- * Sign a Soroban auth entry for an OpenZeppelin smart account: the key signs sha256 of the XDR of
+ * Sign a Soroban auth entry for an OpenZeppelin smart account: each signer signs sha256 of the XDR of
  * AuthDigestPreimage { account, context_rule_ids, signature_payload }, and the credential carries
  * AuthPayload { context_rule_ids, signers: { signer: signature } }.
  */
-export function signForAccount(k: RuleKey, entry: xdr.SorobanAuthorizationEntry, validUntil: number) {
-  const rules = vec([u32(k.rule)]);
+export function signForAccount(k: RuleKey | Wallet, entry: xdr.SorobanAuthorizationEntry, validUntil: number) {
+  const w = asWallet(k);
+  const rules = vec([u32(w.rule)]);
   return authorizeEntry(entry, async (_preimage: unknown, payload: Uint8Array) => {
-    const digest = hash(struct({ account: addr(k.account), context_rule_ids: rules, signature_payload: bytes(payload) }).toXDR());
-    const signers = xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: external(k.verifier, k.key), val: bytes(k.key.sign(digest)) })]);
+    const digest = hash(struct({ account: addr(w.account), context_rule_ids: rules, signature_payload: bytes(payload) }).toXDR());
+    const signers = xdr.ScVal.scvMap([...w.signers].sort(bySignerId).map((s) => new xdr.ScMapEntry({ key: signerId(s), val: s.sign(digest) })));
     return { signatureScVal: struct({ context_rule_ids: rules, signers }) };
   }, validUntil, NETWORK);
 }
