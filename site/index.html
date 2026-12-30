@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolicyPass: x402 payments from Stellar smart accounts</title>
+<meta name="description" content="An x402 facilitator for Stellar that lets smart accounts with policies pay. Live on testnet.">
+<style>
+  :root { --ink: #16181d; --muted: #5b6270; --line: #e3e5ea; --bg: #fff; --accent: #0b6e4f; --soft: #f5f7f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.15rem; margin: 48px 0 8px; }
+  p { margin: 0 0 14px; }
+  .lede { font-size: 1.15rem; color: var(--muted); }
+  a { color: var(--accent); }
+  code, pre { font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+  .no { color: #a23b2a; font-weight: 600; }
+  .yes { color: var(--accent); font-weight: 600; }
+  .small { color: var(--muted); font-size: 0.9rem; }
+  ol, ul { padding-left: 22px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  header .tag { color: var(--accent); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 10px; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="tag">PolicyPass · Stellar testnet</div>
+  <h1>Let agents with spending limits pay over x402.</h1>
+  <p class="lede">An x402 facilitator for Stellar that accepts payments from smart accounts with policies, which the stock facilitator refuses.</p>
+</header>
+
+<h2>The problem</h2>
+<p>The safe way to give an AI agent money on Stellar is a smart account: the owner adds a rule that says this key may only pay with one token, only until a date, and only up to a daily limit. OpenZeppelin's <code>stellar-accounts</code> does exactly that.</p>
+<p>The way agents pay for things on the web is x402: the server answers <code>402 Payment Required</code>, the agent signs a payment, and a <em>facilitator</em> checks it and puts it on chain. The stock Stellar facilitator refuses the smart account's payment, for two reasons:</p>
+<ol>
+  <li><strong>It allows no event except the token transfer.</strong> The spending-limit policy records every payment it checks with an event of its own, so the payment is refused.</li>
+  <li><strong>It sponsors at most 50,000 stroops of fees.</strong> A payment through a policy also pays rent for the policy's state, and costs more than that.</li>
+</ol>
+<p>So the account that is safest to hand an agent is the one that cannot pay.</p>
+
+<h2>What PolicyPass changes</h2>
+<p>It is the stock facilitator with every check kept except two:</p>
+<ul>
+  <li><strong>Events.</strong> The token must emit exactly one event: the expected transfer, from the payer to the payee, for the amount. Other contracts, such as the account's policy, may emit their own events, as long as none of them moves value. A second transfer, an approval or a mint is still refused.</li>
+  <li><strong>Fees.</strong> A fee policy replaces the flat ceiling: at most 0.01 XLM per payment, at most half the value of an XLM payment, and at most 0.1 XLM per payer per day. All three are configurable.</li>
+</ul>
+<p>It speaks the standard facilitator API (<code>/supported</code>, <code>/verify</code>, <code>/settle</code>), so unmodified x402 clients and servers work with it.</p>
+
+<h2>Live run</h2>
+<p class="small" id="run-meta">A smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys an HTTP resource for 0.1 XLM with the unmodified x402 fetch client, behind the unmodified Express middleware.</p>
+<table>
+  <thead><tr><th>Facilitator</th><th>Result</th></tr></thead>
+  <tbody id="run">
+    <tr><td>Stock <code>@x402/stellar</code></td><td class="no">Refused: fee over 50,000 stroops</td></tr>
+    <tr><td>Stock, fee ceiling removed</td><td class="no">Refused: event is not the transfer</td></tr>
+    <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state (fee over 100,000 stroops)</td></tr>
+    <tr><td>PolicyPass, setup sponsored</td><td class="yes">Paid</td></tr>
+    <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid</td></tr>
+  </tbody>
+</table>
+<p class="small">Tampered payments are refused by <code>/verify</code> over HTTP: a higher amount, another payee, a transaction changed after signing, and a policy that emits a transfer event of its own (<code>npm run test:live</code>).</p>
+
+<h2>Run it</h2>
+<pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
+npm install
+npm test            # offline tests
+npm run demo        # the run above, on testnet, with throwaway keys
+npm run test:live   # tampered payments refused over HTTP</code></pre>
+<p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> and point an x402 resource server at <code>http://localhost:4021</code>.</p>
+
+<h2>Limits</h2>
+<ul>
+  <li>The facilitator pays the fees. A rule's first payment costs about 0.07 XLM, which the default policy refuses; an operator who wants new rules to pay at once raises the per-payment bound.</li>
+  <li>The daily budget is counted in memory, per process.</li>
+  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. The lasting fix is upstream.</li>
+  <li>Testnet only. Not audited.</li>
+</ul>
+
+<footer class="small">
+  Built during Stellar Hacks: Full Orbit (Dec 2026). Uses OpenZeppelin <code>stellar-accounts</code> 0.8.0 (MIT) and the x402 packages (Apache-2.0).
+  <a href="https://github.com/stratoc4ster/policypass">Source</a>.
+</footer>
+</main>
+<script>
+  // Fill the table from the recorded run, with links to each transaction.
+  const tx = (h) => `<a href="https://stellar.expert/explorer/testnet/tx/${h}">${h.slice(0, 8)}…</a>`;
+  const n = (v) => Number(v).toLocaleString('en-US');
+  fetch('demo-run.json').then((r) => r.json()).then((d) => {
+    const fee = (m) => (m || '').match(/fee (\d+)/)?.[1];
+    const p = d.policyPass;
+    document.getElementById('run').innerHTML = `
+      <tr><td>Stock <code>@x402/stellar</code></td><td class="no">Refused: ${n(fee(d.stock.invalidMessage))} stroops simulated, ceiling 50,000</td></tr>
+      <tr><td>Stock, fee ceiling removed</td><td class="no">Refused: <code>event_not_transfer</code> (the policy's event)</td></tr>
+      <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state; ${n(fee(d.policyPassDefaultVerify.invalidMessage))} stroops is over the 100,000 default</td></tr>
+      <tr><td>PolicyPass, setup sponsored (bound 1,000,000)</td><td class="yes">Paid ${tx(p.setupSponsored.transaction)}, fee ${n(p.setupSponsored.feeStroops)} stroops</td></tr>
+      <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid ${tx(p.defaultPolicy.transaction)}, fee ${n(p.defaultPolicy.feeStroops)} stroops</td></tr>`;
+    document.getElementById('run-meta').innerHTML += ` Recorded ${d.at.slice(0, 10)}: <a href="https://stellar.expert/explorer/testnet/contract/${d.account}">the account</a>, <a href="https://stellar.expert/explorer/testnet/tx/${d.ruleTx}">its agent rule</a>.`;
+  }).catch(() => {});
+</script>
+</body>
+</html>
