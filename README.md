@@ -28,6 +28,8 @@ npm run test:live    # about 2 minutes: tampered payments refused by /verify, ov
 FACILITATOR_SECRET=S... npm run facilitator    # serve it on :4021 (a funded testnet key; it pays the fees)
 ```
 
+`site/` is a one-page explainer of the same run, deployed to GitHub Pages by `.github/workflows/site.yml`.
+
 Point any x402 resource server at it with `new HTTPFacilitatorClient({ url: 'http://localhost:4021' })`. The fee
 policy is set with `MAX_FEE_STROOPS`, `XLM_FEE_SHARE` and `DAILY_PAYER_BUDGET_STROOPS` (below).
 
