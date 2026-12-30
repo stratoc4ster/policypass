@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PolicyPass: x402 payments from Stellar smart accounts</title>
-<meta name="description" content="An x402 facilitator for Stellar that lets smart accounts with policies pay. Live on testnet.">
+<title>PolicyPass: every Stellar smart wallet can pay x402</title>
+<meta name="description" content="An x402 facilitator for Stellar that accepts payments from passkey, multisig, spending-limit and CAP-85 smart accounts, and a probe that checks any facilitator. Live on testnet.">
 <style>
   :root { --ink: #16181d; --muted: #5b6270; --line: #e3e5ea; --bg: #fff; --accent: #0b6e4f; --soft: #f5f7f6; }
   * { box-sizing: border-box; }
@@ -19,6 +19,8 @@
   code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
   pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
   pre code { background: none; padding: 0; }
+  .wide { overflow-x: auto; width: min(1080px, 96vw); position: relative; left: 50%; transform: translateX(-50%); }
+  .wide table { min-width: 900px; font-size: 0.82rem; }
   table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 0.95rem; }
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
@@ -35,13 +37,38 @@
 <main>
 <header>
   <div class="tag">PolicyPass · Stellar testnet</div>
-  <h1>Let agents with spending limits pay over x402.</h1>
-  <p class="lede">An x402 facilitator for Stellar that accepts payments from smart accounts with policies, which the stock facilitator refuses.</p>
+  <h1>Every Stellar smart wallet can pay x402.</h1>
+  <p class="lede">An x402 facilitator for Stellar that accepts payments from passkey, multisig, spending-limit and CAP-85 smart accounts, and <code>policypass probe</code>, which checks any facilitator against all of them and five tampered payments.</p>
 </header>
+
+<h2>The support matrix, live on testnet</h2>
+<p class="small">Recorded Dec 30, 2026 with <code>npm run matrix</code>: one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator and to PolicyPass, settled when accepted. Fees in stroops. A wallet's first payment through a new rule pays rent on the rule's state, so first and next payments are shown apart.</p>
+<div class="wide"><table>
+  <thead><tr><th>Payment</th><th>Stock, first</th><th>Stock, next</th><th>PolicyPass, first (setup sponsored)</th><th>PolicyPass default, next</th></tr></thead>
+  <tbody>
+<tr><td>classic account (G..., ed25519)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/3c0ffb9421d5e42b1397308377afaf951f4f002bdade6a0491a6eff3a21b6ad2">3c0ffb94…</a>, fee 10,415</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/dc57ca87b75aa485f15f3324819532d46fef551c782bd824ce2eac5904809d91">dc57ca87…</a>, fee 10,415</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/c52860c6c4d289ce6afaeeb94bf7c0031bfb639c2a4fad294cdd219edd45d946">c52860c6…</a>, fee 10,415</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/57dbeb4ead1d4945746ab142071bda2979874f295da96d8ed2f219f5eb2fbd8c">57dbeb4e…</a>, fee 10,415</td></tr>
+<tr><td>smart account, ed25519 signer</td><td class="no">refused: <code>fee_exceeds_maximum</code> (436,021)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/2e0bc99846ce3fa25f59ce0c5baaed9117d5038842d6c957206b523dd12d7a15">2e0bc998…</a>, fee 11,117</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/09ed414b7d4f9ec7d70e1e643154bee105b26579dad311dac1699f8981242766">09ed414b…</a>, fee 376,195</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/36b6c1d804bdce645ec5997f9ce43a2b5f3a41c4074d1eccd15ebb5bf829c9cc">36b6c1d8…</a>, fee 11,117</td></tr>
+<tr><td>smart account, ed25519 + spending_limit policy</td><td class="no">refused: <code>fee_exceeds_maximum</code> (93,999)</td><td class="no">refused: <code>fee_exceeds_maximum</code> (94,187)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/18c8c7f99de968759706e3e0e29982af071e31d63d107886323447ff2c30736d">18c8c7f9…</a>, fee 79,084</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/fb28605d44a338339bed32f2ae15a2d423488799f2412e2ea87ae21dd39bfc08">fb28605d…</a>, fee 79,222</td></tr>
+<tr><td>smart account, passkey (WebAuthn secp256r1) signer</td><td class="no">refused: <code>fee_exceeds_maximum</code> (463,102)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/d25dc9eb9938bc68eaa3e690aeece6820be1dba8198be9775041428a90c2044c">d25dc9eb…</a>, fee 12,674</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/1286c8ef2c5e899d9321136ddfc090d4a3ce25862c1d5b986fd7e54a93d7d830">1286c8ef…</a>, fee 399,948</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/807afa779ee4f2e5a94a36296380c961d4f0edee501c4609de27cadcf6cd18ab">807afa77…</a>, fee 12,674</td></tr>
+<tr><td>smart account, 2-of-2 multisig (simple_threshold)</td><td class="no">refused: <code>fee_exceeds_maximum</code> (875,242)</td><td class="no">refused: <code>event_not_transfer</code></td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/d118de1d8b8a2c30774e117036594a5a52220948339ab3330d0d14f867588353">d118de1d…</a>, fee 758,371</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/badafb4a2f08856a59b2a8fb13f1c61284dcd4ea5b1f51ce90ca17fadb83b8b2">badafb4a…</a>, fee 14,612</td></tr>
+<tr><td>smart account deployed as a CAP-85 external ref *</td><td class="no">refused: <code>fee_exceeds_maximum</code> (402,131)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/9f8b5bb893c987dce5e935ff8adef524aa9b1baba0d4088e55117c58e4429257">9f8b5bb8…</a>, fee 11,269</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/282527a16922ca853fccd47d07ea66aaa7e46a0130f38fd2218ee45803affc74">282527a1…</a>, fee 346,747</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/f6693770a1a93e588f8350d26e4b81dcb35e347ea28ef48aa1736c19edba3c22">f6693770…</a>, fee 11,269</td></tr>
+<tr><td>checked against a higher amount</td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td></tr>
+<tr><td>checked against another payee</td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td></tr>
+<tr><td>amount changed after the payer signed</td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td></tr>
+<tr><td>a policy emits its own transfer event</td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>value_event_from_other_contract</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td></tr>
+<tr><td>a policy writes 32 KiB per payment (fee griefing)</td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td></tr>
+  </tbody>
+</table></div>
+<ul class="small">
+  <li><strong>Stock <code>@x402/stellar</code> 2.35.0</strong> pays a plain smart account's ongoing payments, but refuses every smart wallet's first payment (fixed 50,000-stroop fee ceiling) and every payment through a policy.</li>
+  <li><strong>PolicyPass</strong> pays all six and refuses all five tampered payments. Its default fee policy refuses first payments on fee, by design.</li>
+  <li><strong>* CAP-85:</strong> the account's code is an external reference owned by another contract. The unmodified x402 client can't build its payment yet (an RPC simulation bug fixed in the Soroban host on Dec 15, not yet released), so the probe signs the auth entry before simulating. The facilitator side is unchanged.</li>
+  <li><strong>Passkey:</strong> a software P-256 key answering the WebAuthn ceremony, checked on chain by OpenZeppelin's verifier.</li>
+</ul>
 
 <h2>The problem</h2>
 <p>The safe way to give an AI agent money on Stellar is a smart account: the owner adds a rule that says this key may only pay with one token, only until a date, and only up to a daily limit. OpenZeppelin's <code>stellar-accounts</code> does exactly that.</p>
-<p>The way agents pay for things on the web is x402: the server answers <code>402 Payment Required</code>, the agent signs a payment, and a <em>facilitator</em> checks it and puts it on chain. The stock Stellar facilitator refuses the smart account's payment, for two reasons:</p>
+<p>The way agents pay for things on the web is x402: the server answers <code>402 Payment Required</code>, the agent signs a payment, and a <em>facilitator</em> checks it and puts it on chain. The stock Stellar facilitator refuses that account's payment, for two reasons:</p>
 <ol>
   <li><strong>It allows no event except the token transfer.</strong> The spending-limit policy records every payment it checks with an event of its own, so the payment is refused.</li>
   <li><strong>It sponsors at most 50,000 stroops of fees.</strong> A payment through a policy also pays rent for the policy's state, and costs more than that.</li>
@@ -56,7 +83,7 @@
 </ul>
 <p>It speaks the standard facilitator API (<code>/supported</code>, <code>/verify</code>, <code>/settle</code>), so unmodified x402 clients and servers work with it.</p>
 
-<h2>Live run</h2>
+<h2>The x402 HTTP flow, end to end</h2>
 <p class="small" id="run-meta">A smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys an HTTP resource for 0.1 XLM with the unmodified x402 fetch client, behind the unmodified Express middleware.</p>
 <table>
   <thead><tr><th>Facilitator</th><th>Result</th></tr></thead>
@@ -73,21 +100,21 @@
 <h2>Run it</h2>
 <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
 npm install
-npm test            # offline tests
-npm run demo        # the run above, on testnet, with throwaway keys
-npm run test:live   # tampered payments refused over HTTP</code></pre>
-<p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> and point an x402 resource server at <code>http://localhost:4021</code>.</p>
+npm run matrix                           # the support matrix, on testnet, with throwaway keys
+npm run probe -- http://localhost:4021   # probe any x402 facilitator
+npm test                                 # offline tests</code></pre>
+<p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> (or the Dockerfile) and point an x402 resource server at <code>http://localhost:4021</code>.</p>
 
 <h2>Limits</h2>
 <ul>
-  <li>The facilitator pays the fees. A rule's first payment costs about 0.07 XLM, which the default policy refuses; an operator who wants new rules to pay at once raises the per-payment bound.</li>
+  <li>The facilitator pays the fees. A new rule's first payment costs 0.035 to 0.076 XLM, which the default policy refuses; an operator who wants new rules to pay at once raises the per-payment bound.</li>
   <li>The daily budget is counted in memory, per process.</li>
-  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. The lasting fix is upstream.</li>
+  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A draft upstream patch makes both rules public options.</li>
   <li>Testnet only. Not audited.</li>
 </ul>
 
 <footer class="small">
-  Built during Stellar Hacks: Full Orbit (Dec 2026). Uses OpenZeppelin <code>stellar-accounts</code> 0.8.0 (MIT) and the x402 packages (Apache-2.0).
+  Built during Stellar Hacks: Full Orbit (Dec 2026). Uses OpenZeppelin <code>stellar-accounts</code> 0.8.0 (MIT) contracts and the x402 packages (Apache-2.0).
   <a href="https://github.com/stratoc4ster/policypass">Source</a>.
 </footer>
 </main>
