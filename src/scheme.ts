@@ -106,7 +106,9 @@ export class PolicyAwareScheme extends ExactStellarScheme {
     const result = await stockVerify.call(this, payload, requirements);
     if (!result.response.isValid || !result.simResponse) return result;
     const fee = Number(result.simResponse.minResourceFee) + this.inclusionFee;
-    const payer = result.response.payer ?? '';
+    const payer = result.response.payer;
+    // Every payer has its own daily budget, so a payment without one can't be counted: refuse it.
+    if (!payer) return { response: { isValid: false, invalidReason: 'policypass_missing_payer' } };
     const reason = feeRefusal(fee, requirements.asset, BigInt(requirements.amount), this.feeSpentToday(payer), this.feePolicy);
     if (reason) return { response: { isValid: false, invalidReason: reason, invalidMessage: `fee ${fee} stroops`, payer } };
     return { ...result, fee };
