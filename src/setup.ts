@@ -1,0 +1,54 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { Address, Keypair, Operation, scValToNative, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { addr, external, i128, NETWORK, type RuleKey, server, signForAccount, submit, sym, u32, vec, XLM } from './stellar.ts';
+
+export const UNIT = 10_000_000n;
+export const DAY = 17_280; // ledgers at 5 s
+export const txLink = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
+export const contractLink = (c: string) => `https://stellar.expert/explorer/testnet/contract/${c}`;
+
+/** Upload a contract from wasm/ and deploy a fresh instance of it. */
+export async function deploy(payer: Keypair, name: string, args: xdr.ScVal[] = []) {
+  const code = readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url));
+  await submit(payer, Operation.uploadContractWasm({ wasm: code }));
+  const { returnValue } = await submit(payer, Operation.createCustomContract({
+    address: new Address(payer.publicKey()), wasmHash: createHash('sha256').update(code).digest(), constructorArgs: args,
+  }));
+  return Address.fromScVal(returnValue!).toString();
+}
+
+/** Call a contract as the smart account, authorized by `k` through its rule. */
+export async function invokeAs(k: RuleKey, payer: Keypair, target: string, fn: string, args: xdr.ScVal[]) {
+  const op = Operation.invokeContractFunction({ contract: target, function: fn, args });
+  const account = await server.getAccount(payer.publicKey());
+  const sim = await server.simulateTransaction(new TransactionBuilder(account, { fee: '100', networkPassphrase: NETWORK }).addOperation(op).setTimeout(60).build());
+  if ('error' in sim) throw new Error(sim.error);
+  const auth = await Promise.all((sim.result?.auth ?? []).map((a) => signForAccount(k, a, sim.latestLedger + 60)));
+  return submit(payer, Operation.invokeContractFunction({ contract: target, function: fn, args, auth }));
+}
+
+/** A new OpenZeppelin smart account owned by `owner`, holding `xlm` stroops of XLM sent by `payer`. */
+export async function createAccount(payer: Keypair, owner: Keypair, verifier: string, xlm: bigint) {
+  const account = await deploy(payer, 'account', [external(verifier, owner)]);
+  await submit(payer, Operation.invokeContractFunction({ contract: XLM, function: 'transfer', args: [addr(payer.publicKey()), addr(account), i128(xlm)] }));
+  return account;
+}
+
+/** The owner gives `agent` a 30-day rule on XLM with one policy; returns the agent's key for that rule. */
+export async function addAgentRule(owner: RuleKey, payer: Keypair, agent: Keypair, name: string, policy: string, params: xdr.ScVal) {
+  const { sequence } = await server.getLatestLedger();
+  const added = await invokeAs(owner, payer, owner.account, 'add_context_rule', [
+    vec([sym('CallContract'), addr(XLM)]), xdr.ScVal.scvString(name), u32(sequence + 30 * DAY), vec([external(owner.verifier, agent)]),
+    xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: addr(policy), val: params })]),
+  ]);
+  const rule: number = scValToNative(added.returnValue!).id;
+  return { key: { account: owner.account, rule, verifier: owner.verifier, key: agent } satisfies RuleKey, hash: added.hash };
+}
+
+/** The x402 client signer for a smart account: auth entries are signed for the agent's rule. */
+export const clientSigner = (k: RuleKey) => ({
+  address: k.account,
+  signAuthEntry: async (): Promise<never> => { throw new Error('a contract account signs through authorizeEntry'); },
+  authorizeEntry: (entry: xdr.SorobanAuthorizationEntry, _signer: unknown, validUntil: number) => signForAccount(k, entry, validUntil),
+});

@@ -1,34 +1,45 @@
 {
  "network": "stellar:testnet",
  "rpc": "https://soroban-testnet.stellar.org",
- "at": "2026-12-30T13:42:13.097Z",
- "account": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3",
- "verifier": "CC2GNM2FC5JYP7YFDQG34YTSNQ3SLIN4JDEHXHQ5276Z5KO7TZ2JY33Y",
- "spendingLimit": "CD3LGMVA7ZS2JO5RXIW4SJTSALCKHMQGEAS5ZQSQEGRSQJJDEG6QCK3R",
+ "at": "2026-12-30T13:52:33.901Z",
+ "account": "CCN4KJQ3MWEK7SIMDDB3NHHRWYER3HQMGJSBJTEYLWLOMVJ7N5TPJWCA",
+ "verifier": "CCR63J2IVVQAHH5KP2B3BEMXPC27OJNSYJZGA3FSEDAUYUZPTL6IQXPV",
+ "spendingLimit": "CA52JUENS74RXQW5ZDBDBEJ4CIXGVV72DOEXLMV4KXTAI5MVADK7PICM",
  "rule": 1,
- "ruleTx": "39e97bf39e0a16fd2116872f690581266794c462d78fa2b921814516b205ec31",
- "payee": "GCZGMTL6XKTBITZ3QYEPN2ZUJTC6VIIBRM4T2H7NL2HRE7YCWFQVI5A3",
+ "ruleTx": "a86f4aeaccf0a4a021e634e944dd089f5ab4726c6e36ba6a6b1c46e8910474b5",
+ "payee": "GDPDEQ2CYLIHT4JKWYWPEJXSS3SHQRGONYC22UY7ZXZZUQH6227342V7",
  "stock": {
   "isValid": false,
   "invalidReason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-  "payer": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3",
-  "invalidMessage": "simulation-derived fee 847534 stroops exceeds ceiling 50000 stroops"
+  "payer": "CCN4KJQ3MWEK7SIMDDB3NHHRWYER3HQMGJSBJTEYLWLOMVJ7N5TPJWCA",
+  "invalidMessage": "simulation-derived fee 848425 stroops exceeds ceiling 50000 stroops"
  },
  "stockAnyFee": {
   "isValid": false,
   "invalidReason": "invalid_exact_stellar_payload_event_not_transfer",
-  "payer": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3"
+  "payer": "CCN4KJQ3MWEK7SIMDDB3NHHRWYER3HQMGJSBJTEYLWLOMVJ7N5TPJWCA"
  },
- "policyAware": [
-  {
-   "status": 200,
-   "transaction": "a871fe1a77d74b9ffbe2e620fce7c510845ea77374ab2799b81435855799471e",
-   "feeStroops": 734331
+ "policyPassDefaultVerify": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+  "payer": "CCN4KJQ3MWEK7SIMDDB3NHHRWYER3HQMGJSBJTEYLWLOMVJ7N5TPJWCA",
+  "invalidMessage": "simulation-derived fee 848425 stroops exceeds ceiling 100000 stroops"
+ },
+ "policyPass": {
+  "refusedByDefault": {
+   "status": 402,
+   "transaction": null,
+   "feeStroops": null
   },
-  {
+  "setupSponsored": {
    "status": 200,
-   "transaction": "a7c28b19308f05e9674bea565bec0d287de76256328f5095e496c4971a26b055",
-   "feeStroops": 76252
+   "transaction": "7078880fb1715ee3753d3183d4a88504d1a7b3dc08751978fc159377fa7ec518",
+   "feeStroops": 735107
+  },
+  "defaultPolicy": {
+   "status": 200,
+   "transaction": "25ff5ef44995d917a7491212fa856f2694adb5dc026fdfd74b6792bbdda30129",
+   "feeStroops": 76319
   }
- ]
+ }
 }

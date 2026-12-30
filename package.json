@@ -12,7 +12,8 @@
     "facilitator": "node src/server.ts",
     "demo": "node src/demo.ts",
     "test": "node --test 'test/*.test.ts'",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test:live": "LIVE=1 node --test test/live.test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

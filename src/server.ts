@@ -1,12 +1,12 @@
 import { createServer, type Server } from 'node:http';
 import { x402Facilitator } from '@x402/core/facilitator';
 import { createEd25519Signer } from '@x402/stellar';
-import { PolicyAwareScheme } from './scheme.ts';
+import { type FeePolicy, PolicyAwareScheme } from './scheme.ts';
 import { RPC_URL } from './stellar.ts';
 
 /** The x402 facilitator HTTP interface (GET /supported, POST /verify, POST /settle) around the policy-aware scheme. */
-export function facilitatorServer(secret: string): Server {
-  const facilitator = new x402Facilitator().register('stellar:testnet', new PolicyAwareScheme([createEd25519Signer(secret, 'stellar:testnet')], { rpcConfig: { url: RPC_URL } }));
+export function facilitatorServer(secret: string, feePolicy: Partial<FeePolicy> = {}): Server {
+  const facilitator = new x402Facilitator().register('stellar:testnet', new PolicyAwareScheme([createEd25519Signer(secret, 'stellar:testnet')], { rpcConfig: { url: RPC_URL }, feePolicy }));
   return createServer(async (req, res) => {
     const reply = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
@@ -34,5 +34,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const secret = process.env.FACILITATOR_SECRET;
   if (!secret) throw new Error('set FACILITATOR_SECRET to a funded testnet key (S...)');
   const port = Number(process.env.PORT ?? 4021);
-  facilitatorServer(secret).listen(port, () => console.log(`facilitator on http://localhost:${port}`));
+  const num = (name: string) => (process.env[name] ? Number(process.env[name]) : undefined);
+  const policy: Record<string, number> = {};
+  for (const [key, env] of [['maxFeeStroops', 'MAX_FEE_STROOPS'], ['xlmFeeShare', 'XLM_FEE_SHARE'], ['dailyPayerBudgetStroops', 'DAILY_PAYER_BUDGET_STROOPS']] as const) {
+    const v = num(env);
+    if (v === undefined) continue;
+    if (!Number.isFinite(v) || v < 0) throw new Error(`${env} must be a non-negative number`);
+    policy[key] = v;
+  }
+  facilitatorServer(secret, policy).listen(port, () => console.log(`facilitator on http://localhost:${port}`));
 }

@@ -42,24 +42,92 @@ export function checkEvents(events: ContractEvent[], from: string, to: string, a
   return undefined;
 }
 
-/** Room for the rent a smart account's payment can owe; the stock default is 50,000 stroops. */
-export const DEFAULT_MAX_FEE_STROOPS = 1_000_000;
+/**
+ * How much of a payment the facilitator will spend on fees, which it sponsors. A smart account's payment owes rent for
+ * its policy's state, so the stock 50,000-stroop ceiling refuses it; but an open ceiling lets a payer make the
+ * facilitator spend more on fees than the payment is worth. All three bounds apply.
+ */
+export interface FeePolicy {
+  /** Most fee (resource fee plus inclusion fee) one payment may cost, in stroops. */
+  maxFeeStroops: number;
+  /** When the payment is in XLM, the fee may be at most this share of the amount (0.5: half the payment). */
+  xlmFeeShare: number;
+  /** Most fee one payer may cost the facilitator per UTC day, in stroops, counted at settlement. */
+  dailyPayerBudgetStroops: number;
+}
+
+/** Defaults: a payment's fee stays under 0.01 XLM and half its value, and a payer under 0.1 XLM of fees a day. */
+export const DEFAULT_FEE_POLICY: FeePolicy = { maxFeeStroops: 100_000, xlmFeeShare: 0.5, dailyPayerBudgetStroops: 1_000_000 };
+
+/** The native XLM Stellar Asset Contracts, whose amounts are stroops. */
+const XLM_SAC = new Set(['CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC', 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA']);
+
+/** Why a payment's fee is refused under `policy`, or undefined. `spentToday` is what this payer already cost today. */
+export function feeRefusal(fee: number, asset: string, amount: bigint, spentToday: number, policy: FeePolicy): string | undefined {
+  if (fee > policy.maxFeeStroops) return 'invalid_exact_stellar_payload_fee_exceeds_maximum';
+  if (XLM_SAC.has(asset) && fee > Number(amount) * policy.xlmFeeShare) return 'policypass_fee_exceeds_payment_share';
+  if (spentToday + fee > policy.dailyPayerBudgetStroops) return 'policypass_payer_daily_fee_budget_exceeded';
+  return undefined;
+}
 
 type Options = NonNullable<ConstructorParameters<typeof ExactStellarScheme>[1]>;
+type Verified = { response: { isValid: boolean; invalidReason?: string; invalidMessage?: string; payer?: string }; simResponse?: { minResourceFee: string } };
+type Payload = Parameters<ExactStellarScheme['verify']>[0];
+type Requirements = Parameters<ExactStellarScheme['verify']>[1];
+const stockVerify = (ExactStellarScheme.prototype as unknown as { _verify: (p: Payload, r: Requirements) => Promise<Verified> })._verify;
+const utcDay = () => new Date().toISOString().slice(0, 10);
 
 /**
  * The stock x402 `exact` facilitator for Stellar (@x402/stellar 2.35.0), with every check kept except the event rule
- * above, and a fee ceiling that leaves room for rent. Verification still simulates the signed payment, requires one
- * `transfer` call on the asset with the exact payee and amount, checks auth entries (payer signed, nothing pending, no
- * sub-invocations, near expiry, facilitator absent), and settlement still re-signs and submits it the stock way.
+ * above, and the stock fee ceiling replaced by the fee policy. Verification still simulates the signed payment,
+ * requires one `transfer` call on the asset with the exact payee and amount, checks auth entries (payer signed,
+ * nothing pending, no sub-invocations, near expiry, facilitator absent), and settlement still re-verifies, re-signs
+ * and submits it the stock way.
  */
 export class PolicyAwareScheme extends ExactStellarScheme {
-  constructor(signers: ConstructorParameters<typeof ExactStellarScheme>[0], options: Options = {}) {
-    super(signers, { maxTransactionFeeStroops: DEFAULT_MAX_FEE_STROOPS, ...options });
+  readonly feePolicy: FeePolicy;
+  private readonly inclusionFee: number;
+  // shortcut: in-memory, per process, and counted after settlement, so concurrent payments from one payer can each pass
+  // the check before either is counted; move to a shared store with reservations before running more than one instance.
+  private readonly spent = new Map<string, number>();
+
+  constructor(signers: ConstructorParameters<typeof ExactStellarScheme>[0], options: Options & { feePolicy?: Partial<FeePolicy> } = {}) {
+    const feePolicy = { ...DEFAULT_FEE_POLICY, ...options.feePolicy };
+    super(signers, { ...options, maxTransactionFeeStroops: feePolicy.maxFeeStroops });
+    this.feePolicy = feePolicy;
+    this.inclusionFee = options.inclusionFeeStroops ?? 100;
+  }
+
+  /** Fees this payer has cost the facilitator today, in stroops. */
+  feeSpentToday(payer: string) { return this.spent.get(`${utcDay()} ${payer}`) ?? 0; }
+
+  /** The stock verification, then the fee policy on the simulated fee. Both verify and settle run through it. */
+  async verifyWithFee(payload: Payload, requirements: Requirements): Promise<Verified & { fee?: number }> {
+    const result = await stockVerify.call(this, payload, requirements);
+    if (!result.response.isValid || !result.simResponse) return result;
+    const fee = Number(result.simResponse.minResourceFee) + this.inclusionFee;
+    const payer = result.response.payer ?? '';
+    const reason = feeRefusal(fee, requirements.asset, BigInt(requirements.amount), this.feeSpentToday(payer), this.feePolicy);
+    if (reason) return { response: { isValid: false, invalidReason: reason, invalidMessage: `fee ${fee} stroops`, payer } };
+    return { ...result, fee };
+  }
+
+  override async settle(payload: Payload, requirements: Requirements) {
+    const fee = (await this.verifyWithFee(payload, requirements)).fee; // shortcut: simulates once more than the stock path
+    const settled = await super.settle(payload, requirements);
+    if (settled.success && settled.payer && fee) {
+      const key = `${utcDay()} ${settled.payer}`;
+      this.spent.set(key, (this.spent.get(key) ?? 0) + fee);
+    }
+    return settled;
   }
 }
-// shortcut: replaces a method that is private in the typings of @x402/stellar 2.35.0 (pinned, and a test fails if the
-// stock facilitator stops calling it); upgrade by upstreaming a configurable event rule.
+
+// shortcut: these replace methods that are private in the typings of @x402/stellar 2.35.0 (pinned, and a test fails
+// if the stock facilitator stops calling them); upgrade by upstreaming a configurable event rule and fee policy.
+Object.defineProperty(PolicyAwareScheme.prototype, '_verify', {
+  value(this: PolicyAwareScheme, payload: Payload, requirements: Requirements) { return this.verifyWithFee(payload, requirements); },
+});
 Object.defineProperty(PolicyAwareScheme.prototype, 'validateSimulationEvents', {
   value(events: xdr.DiagnosticEvent[], from: string, to: string, amount: bigint, asset: string) {
     let reason: string | undefined;
