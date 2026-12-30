@@ -1,0 +1,15 @@
+policypass probe: stock @x402/stellar 2.35.0 (default 50,000-stroop fee ceiling), next payments, 2026-12-30T19:28:41.267Z, stellar:testnet
+
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled dc57ca87b75aa485f15f3324819532d46fef551c782bd824ce2eac5904809d91 (fee 10415 stroops)
+ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 2e0bc99846ce3fa25f59ce0c5baaed9117d5038842d6c957206b523dd12d7a15 (fee 11117 stroops)
+FAIL  honest  smart account, ed25519 + spending_limit policy        expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 94187 stroops exceeds ceiling 50000 stroops)
+ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled d25dc9eb9938bc68eaa3e690aeece6820be1dba8198be9775041428a90c2044c (fee 12674 stroops)
+FAIL  honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    REFUSE event_not_transfer
+ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled 9f8b5bb893c987dce5e935ff8adef524aa9b1baba0d4088e55117c58e4429257 (fee 11269 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 581162 stroops exceeds ceiling 50000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 7698367 stroops exceeds ceiling 50000 stroops)
+
+compatibility: 4/6 honest payments accepted · safety: 5/5 tampered payments refused
