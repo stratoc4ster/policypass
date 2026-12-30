@@ -1,0 +1,3 @@
+# False positives: public testnet identifiers, not secrets (a contract address and a transaction hash in docs/evidence).
+a0a60005ba859acf9e3a86afa01c5244efa1387d:docs/evidence/matrix.json:generic-api-key:15
+a0a60005ba859acf9e3a86afa01c5244efa1387d:docs/evidence/matrix.json:generic-api-key:26

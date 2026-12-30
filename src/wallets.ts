@@ -75,7 +75,7 @@ export async function setupWallets(log: (s: string) => void = () => {}): Promise
   };
   const plain = await rule('ed25519', [ed25519Signer(ed, Keypair.random())]);
   const limited = await rule('spending limit', [ed25519Signer(ed, Keypair.random())], [[spendingLimit, struct({ spending_limit: i128(5n * UNIT), period_ledgers: u32(DAY) })]]);
-  const passkey = await rule('passkey', [passkeySigner(webauthn)]);
+  const passkey = await rule('secp256r1', [passkeySigner(webauthn)]);
   const multisig = await rule('2-of-2', [ed25519Signer(ed, Keypair.random()), ed25519Signer(ed, Keypair.random())], [[threshold, struct({ threshold: u32(2) })]]);
   const loud = await rule('loud fixture', [ed25519Signer(ed, Keypair.random())], [[loudPolicy, xdr.ScVal.scvVoid()]]);
   const heavy = await rule('heavy fixture', [ed25519Signer(ed, Keypair.random())], [[heavyPolicy, xdr.ScVal.scvVoid()]]);
@@ -98,7 +98,7 @@ export async function setupWallets(log: (s: string) => void = () => {}): Promise
 
   return {
     payer, payee, classic, plain, limited, passkey, multisig, cap85, loud, heavy, txs,
-    contracts: { account, capAccount, fleet, ed25519Verifier: ed, webauthnVerifier: webauthn, spendingLimit, simpleThreshold: threshold, loudPolicy, heavyPolicy },
+    contracts: { account, capAccount, fleet, ed25519Verifier: ed, p256Verifier: webauthn, spendingLimit, simpleThreshold: threshold, loudPolicy, heavyPolicy },
   };
 }
 
