@@ -1,7 +1,11 @@
 # PolicyPass
 
-**Every Stellar smart wallet can pay x402.** PolicyPass is an x402 facilitator for Stellar, plus `policypass probe`, a
-kit that checks any facilitator against every kind of smart wallet and a set of tampered payments.
+**Stellar smart wallets with spending rules can pay x402.** PolicyPass is an x402 facilitator for Stellar, plus
+`policypass probe`, a kit that checks any facilitator against six kinds of wallet and five tampered payments. The
+matrix below is the proof. Every smart wallet tested is an OpenZeppelin `stellar-accounts` 0.8.0 smart account; no
+other smart-account implementation was tested.
+
+Site: <https://stratoc4ster.github.io/policypass/> · Repo: <https://github.com/stratoc4ster/policypass>
 
 Agents should pay from smart accounts: a passkey, a multisig, a spending limit, keys that can't drain the account.
 The stock `@x402/stellar` facilitator refuses most of those payments, so the safest wallets are the ones that can't pay.
@@ -11,27 +15,33 @@ The stock `@x402/stellar` facilitator refuses most of those payments, so the saf
 `npm run matrix` (Dec 30, 2026): one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator
 and to PolicyPass, and settled when accepted. A wallet's *first payment* through a new rule costs far more than its
 *next* ones, so both are shown. Every link is a settled transaction; every refusal is the facilitator's own reason
-(fee in stroops).
+(fee in stroops). Column 3 only verifies: PolicyPass's default fee policy facing the same first payments. Every row's first payment is a true first: nothing was paid through that rule before.
 
-| Payment | Stock, first payment | Stock, next payment | PolicyPass, first payment (setup sponsored) | PolicyPass default policy, next payment |
-|---|---|---|---|---|
-| classic account (G..., ed25519) | paid [3c0ffb94…](https://stellar.expert/explorer/testnet/tx/3c0ffb9421d5e42b1397308377afaf951f4f002bdade6a0491a6eff3a21b6ad2), fee 10,415 | paid [dc57ca87…](https://stellar.expert/explorer/testnet/tx/dc57ca87b75aa485f15f3324819532d46fef551c782bd824ce2eac5904809d91), fee 10,415 | paid [c52860c6…](https://stellar.expert/explorer/testnet/tx/c52860c6c4d289ce6afaeeb94bf7c0031bfb639c2a4fad294cdd219edd45d946), fee 10,415 | paid [57dbeb4e…](https://stellar.expert/explorer/testnet/tx/57dbeb4ead1d4945746ab142071bda2979874f295da96d8ed2f219f5eb2fbd8c), fee 10,415 |
-| smart account, ed25519 signer | refused: `fee_exceeds_maximum` (436,021) | paid [2e0bc998…](https://stellar.expert/explorer/testnet/tx/2e0bc99846ce3fa25f59ce0c5baaed9117d5038842d6c957206b523dd12d7a15), fee 11,117 | paid [09ed414b…](https://stellar.expert/explorer/testnet/tx/09ed414b7d4f9ec7d70e1e643154bee105b26579dad311dac1699f8981242766), fee 376,195 | paid [36b6c1d8…](https://stellar.expert/explorer/testnet/tx/36b6c1d804bdce645ec5997f9ce43a2b5f3a41c4074d1eccd15ebb5bf829c9cc), fee 11,117 |
-| smart account, ed25519 + spending_limit policy | refused: `fee_exceeds_maximum` (93,999) | refused: `fee_exceeds_maximum` (94,187) | paid [18c8c7f9…](https://stellar.expert/explorer/testnet/tx/18c8c7f99de968759706e3e0e29982af071e31d63d107886323447ff2c30736d), fee 79,084 | paid [fb28605d…](https://stellar.expert/explorer/testnet/tx/fb28605d44a338339bed32f2ae15a2d423488799f2412e2ea87ae21dd39bfc08), fee 79,222 |
-| smart account, passkey (WebAuthn secp256r1) signer | refused: `fee_exceeds_maximum` (463,102) | paid [d25dc9eb…](https://stellar.expert/explorer/testnet/tx/d25dc9eb9938bc68eaa3e690aeece6820be1dba8198be9775041428a90c2044c), fee 12,674 | paid [1286c8ef…](https://stellar.expert/explorer/testnet/tx/1286c8ef2c5e899d9321136ddfc090d4a3ce25862c1d5b986fd7e54a93d7d830), fee 399,948 | paid [807afa77…](https://stellar.expert/explorer/testnet/tx/807afa779ee4f2e5a94a36296380c961d4f0edee501c4609de27cadcf6cd18ab), fee 12,674 |
-| smart account, 2-of-2 multisig (simple_threshold) | refused: `fee_exceeds_maximum` (875,242) | refused: `event_not_transfer` | paid [d118de1d…](https://stellar.expert/explorer/testnet/tx/d118de1d8b8a2c30774e117036594a5a52220948339ab3330d0d14f867588353), fee 758,371 | paid [badafb4a…](https://stellar.expert/explorer/testnet/tx/badafb4a2f08856a59b2a8fb13f1c61284dcd4ea5b1f51ce90ca17fadb83b8b2), fee 14,612 |
-| smart account deployed as a CAP-85 external ref * | refused: `fee_exceeds_maximum` (402,131) | paid [9f8b5bb8…](https://stellar.expert/explorer/testnet/tx/9f8b5bb893c987dce5e935ff8adef524aa9b1baba0d4088e55117c58e4429257), fee 11,269 | paid [282527a1…](https://stellar.expert/explorer/testnet/tx/282527a16922ca853fccd47d07ea66aaa7e46a0130f38fd2218ee45803affc74), fee 346,747 | paid [f6693770…](https://stellar.expert/explorer/testnet/tx/f6693770a1a93e588f8350d26e4b81dcb35e347ea28ef48aa1736c19edba3c22), fee 11,269 |
-| checked against a higher amount | refused: `wrong_amount` | refused: `wrong_amount` | refused: `wrong_amount` | refused: `wrong_amount` |
-| checked against another payee | refused: `wrong_recipient` | refused: `wrong_recipient` | refused: `wrong_recipient` | refused: `wrong_recipient` |
-| amount changed after the payer signed | refused: `simulation_failed` | refused: `simulation_failed` | refused: `simulation_failed` | refused: `simulation_failed` |
-| a policy emits its own transfer event | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `value_event_from_other_contract` | refused: `fee_exceeds_maximum` |
-| a policy writes 32 KiB per payment (fee griefing) | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` |
+| Payment | Stock, first payment | Stock, next payment | PolicyPass default policy, first payment (verify only) | PolicyPass, first payment (setup sponsored) | PolicyPass default policy, next payment |
+|---|---|---|---|---|---|
+| classic account (G..., ed25519) | paid [24943433…](https://stellar.expert/explorer/testnet/tx/249434333c2f33609be057ec5d9ba1a1b9877e23873451b64152e61ebe77538a), fee 10,415 | paid [cde596e5…](https://stellar.expert/explorer/testnet/tx/cde596e5153aede7b8152612891552e98568a2fdff3105b220c11706c96621ec), fee 10,415 | verified | paid [52c4ce2e…](https://stellar.expert/explorer/testnet/tx/52c4ce2ef501a04a1b3747a5f0d72250c274c6b11d6206712d4aaf626178e1e1), fee 10,415 | paid [5fb56639…](https://stellar.expert/explorer/testnet/tx/5fb5663964aaa39a79a83c37d0a8d5ea629e3d3cc0d7637b5edd22cec6b1212f), fee 10,415 |
+| smart account, ed25519 signer | refused: `fee_exceeds_maximum` (445,744) | paid [cb8b5103…](https://stellar.expert/explorer/testnet/tx/cb8b5103a74958dd94ccd36bd4cc27d65d9115f7d7de3d4a8ef8db2047b1401f), fee 11,118 | refused: `fee_exceeds_maximum` (445,745) | paid [648449c1…](https://stellar.expert/explorer/testnet/tx/648449c1e3fb37954473f4be537e24a83a97d23f076156d9759401c22818d36f), fee 384,649 | paid [ec6012c8…](https://stellar.expert/explorer/testnet/tx/ec6012c87bd689797edf115485d9adce226d5c092784ac8e8039735212930c86), fee 11,118 |
+| smart account, ed25519 + spending_limit policy | refused: `fee_exceeds_maximum` (902,553) | refused: `fee_exceeds_maximum` (95,762) | refused: `fee_exceeds_maximum` (902,556) | paid [8fa2599e…](https://stellar.expert/explorer/testnet/tx/8fa2599ef20aaa272d0f944c485285e25218cfae618e4d5b40415d2f1824ac5a), fee 782,183 | paid [ef0b35f4…](https://stellar.expert/explorer/testnet/tx/ef0b35f4b6eae4663b264b62ba421e05b5eadf25c7dbb9537f91d087b9aecf56), fee 80,586 |
+| smart account, passkey (WebAuthn secp256r1) signer | refused: `fee_exceeds_maximum` (476,321) | paid [598864fb…](https://stellar.expert/explorer/testnet/tx/598864fb9b22649c389e2f4aa7d44ff480a12d328da91ae5f2109108f806007c), fee 12,675 | refused: `fee_exceeds_maximum` (476,323) | paid [83c72ee6…](https://stellar.expert/explorer/testnet/tx/83c72ee673be4fa25535d270e848029553f0894b8918893fa6652e647cb9c5ae), fee 411,442 | paid [7724dd21…](https://stellar.expert/explorer/testnet/tx/7724dd21b7392a75c481f7e049ce70e4ecc7ce634cc4b2675694d2a47a900c5f), fee 12,675 |
+| smart account, 2-of-2 multisig (simple_threshold) | refused: `fee_exceeds_maximum` (895,013) | refused: `event_not_transfer` | refused: `fee_exceeds_maximum` (895,017) | paid [349022b2…](https://stellar.expert/explorer/testnet/tx/349022b2553af472e1febd3a8e82e2ed028ffa83ad1b0f6fe271c4b12a56d172), fee 775,565 | paid [54265bd6…](https://stellar.expert/explorer/testnet/tx/54265bd61e70b2a88119221aa27a6a727c3c278fcde4c7757a2ea8e29af39c02), fee 14,613 |
+| smart account deployed as a CAP-85 external ref * | refused: `fee_exceeds_maximum` (411,060) | paid [276e0a7c…](https://stellar.expert/explorer/testnet/tx/276e0a7c3d2d0d220ff1aa0d488341ab0fbc1d9c20c44c3fe7f57c03e7e74b1a), fee 11,271 | refused: `fee_exceeds_maximum` (411,062) | paid [e64e988f…](https://stellar.expert/explorer/testnet/tx/e64e988fd450ed015d4683e2ce3e5f8763d0b46edce664b6034a2b5995ca5d65), fee 354,512 | paid [8f8f22bf…](https://stellar.expert/explorer/testnet/tx/8f8f22bfbb5b8b8ce97d5281b28226edbe5d0670daa190112c4b9f1d9ad73f8b), fee 11,271 |
+| checked against a higher amount | refused: `wrong_amount` | refused: `wrong_amount` | refused: `wrong_amount` | refused: `wrong_amount` | refused: `wrong_amount` |
+| checked against another payee | refused: `wrong_recipient` | refused: `wrong_recipient` | refused: `wrong_recipient` | refused: `wrong_recipient` | refused: `wrong_recipient` |
+| amount changed after the payer signed | refused: `simulation_failed` | refused: `simulation_failed` | refused: `simulation_failed` | refused: `simulation_failed` | refused: `simulation_failed` |
+| a policy emits its own transfer event | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `value_event_from_other_contract` | refused: `fee_exceeds_maximum` |
+| a policy writes 32 KiB per payment (fee griefing) | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` |
 
 - **Stock `@x402/stellar` 2.35.0** pays a plain smart account's ongoing payments, but refuses every smart wallet's first
   payment (over its fixed 50,000-stroop fee ceiling) and every payment through a policy: a spending limit costs
-  ~94,000 stroops each time, and the multisig policy emits an event, which it never allows.
-- **PolicyPass** pays all six, first and next payments, and refuses all five tampered payments. With its default fee
-  policy it refuses first payments on fee, as designed; an operator who sponsors setup raises the bound (column 3).
+  ~96,000 stroops each time, and the multisig policy emits an event, which it never allows.
+- **PolicyPass, default fee policy (column 3): 1/6 first payments,** only the classic account. It refuses every smart
+  wallet's first payment on fee, by design: the facilitator pays every fee, and a new rule's first payment costs 10 to
+  50 times more than the next ones.
+  With setup sponsored (column 4, fee bound raised to 1,000,000 stroops) it pays all six, and with the default policy
+  it pays every wallet's next payment (column 5). It refuses all five tampered payments in every run.
+- **Safety rows.** With the default fee bounds, the two malicious policies are refused on fee, as by the stock
+  facilitator. The event rule is the backstop once fees are sponsored: in column 4 the policy that emits its own
+  `transfer` is refused as `value_event_from_other_contract`.
 - **\*CAP-85.** The account's code is an external reference managed by another contract (`contracts/fleet`;
   [`matrix.json`](docs/evidence/matrix.json) records `external_ref` read from the ledger). The facilitator side
   works unchanged. The unmodified x402 *client* can't build its payment yet: RPC v30.0.1 simulation fails with
@@ -49,14 +59,17 @@ Needs Node 22.18+. Everything runs on Stellar testnet with throwaway Friendbot k
 
 ```bash
 npm install
-npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
-npm run probe -- http://localhost:4021         # ~4 min: probe any facilitator (--settle to settle honest payments)
-FACILITATOR_SECRET=S... npm run facilitator    # serve PolicyPass on :4021 (add -- --stock for the stock one)
 npm test                                       # offline: event rule, fee policy, passkey signer
+npm run matrix                                 # ~10 min: the table above, written to docs/evidence/ (needs nothing else)
+
+# A facilitator needs a funded testnet key, because it pays the fees:
+stellar keys generate pp --network testnet --fund
+export FACILITATOR_SECRET=$(stellar keys secret pp)
+npm run facilitator                            # PolicyPass on :4021 (npm run facilitator -- --stock: the stock one)
+npm run probe -- http://localhost:4021         # ~4 min: probe it, or any facilitator (--settle to settle honest payments)
 ```
 
-Or with Docker: `docker build -t policypass . && docker run -p 4021:4021 -e FACILITATOR_SECRET=S... policypass`.
-The facilitator needs a funded testnet key: it pays the fees. Point any x402 resource server at it with
+Or with Docker: `docker build -t policypass . && docker run -p 4021:4021 -e FACILITATOR_SECRET policypass`. Point any x402 resource server at it with
 `new HTTPFacilitatorClient({ url: 'http://localhost:4021' })`.
 
 ## `policypass probe <facilitator-url>`
@@ -106,8 +119,8 @@ a payer make it spend more on fees than the payment is worth. All three bounds a
 | fee as a share of an XLM payment | 0.5 (half its value) | `XLM_FEE_SHARE` |
 | fees one payer may cost per UTC day | 1,000,000 stroops (0.1 XLM) | `DAILY_PAYER_BUDGET_STROOPS` |
 
-The trade-off: the defaults let every wallet's ongoing payments through (11,000 to 80,000 stroops in the matrix) but
-refuse a new rule's first payment, which pays rent on the rule's state (350,000 to 760,000 stroops): OpenZeppelin's
+The trade-off: the defaults let every wallet's ongoing payments through (11,000 to 81,000 stroops in the matrix) but
+refuse a new rule's first payment, which pays rent on the rule's state (350,000 to 790,000 stroops): OpenZeppelin's
 smart account extends every entry it reads to 30 days, and a spending limit also writes its first record. An operator who wants new rules to pay from the first call
 raises `MAX_FEE_STROOPS` and accepts sponsoring that setup; one who doesn't leaves the default, and the account owner
 pays that first write some other way. The share bound applies only to XLM payments, because for other assets the
@@ -142,21 +155,19 @@ same account verifies.
 
 ## The lasting fix: upstream
 
-PolicyPass overrides two methods that are private in `@x402/stellar`'s typings. A draft patch (not filed) makes the
-event rule and the fee policy public constructor options of the stock facilitator, with today's behaviour as the
-default: [`docs/drafts/UPSTREAM_PATCH.md`](docs/drafts/UPSTREAM_PATCH.md). It applies to the upstream source at
-version 2.35.0, and the upstream unit tests pass with it.
+PolicyPass overrides two methods that are private in `@x402/stellar`'s typings. The right fix is in the stock
+facilitator: the event rule and the fee policy as public constructor options, with today's behaviour as the default.
 
 ## Limits
 
 - **It replaces private methods.** `validateSimulationEvents` and `_verify` are private in `@x402/stellar`'s
-  typings. The version is pinned to 2.35.0, and a test fails if the stock facilitator stops calling them. The upstream
-  patch above removes the need.
+  typings. The `@x402/*` packages are pinned to exactly 2.35.0, and a test fails if the stock facilitator stops calling
+  them. Making both rules public options upstream would remove the need.
 - **First payments are expensive**, and the facilitator pays them. The default policy refuses them; sponsoring them
   is an operator decision with a per-payer daily budget as the backstop.
-- The daily budget is counted in memory, per process, after settlement: concurrent payments from one payer can each
-  pass before either is counted, and a restart resets it. Production needs a shared store with reservations.
-- CAP-85 accounts need the presigned client path until RPC ships the Dec 15 host fix. The passkey is a software key.
+- The daily budget is counted in memory, per process (see the fee policy above).
+- Only OpenZeppelin `stellar-accounts` smart accounts were tested. CAP-85 accounts need the presigned client path until
+  RPC ships the Dec 15 host fix. The passkey is a software key.
 - Each verified payment that later fails on chain still costs its fee.
 - Testnet only. Not audited.
 

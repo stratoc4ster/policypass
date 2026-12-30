@@ -5,7 +5,7 @@
  */
 import { createHash, generateKeyPairSync, type KeyObject, randomBytes, sign } from 'node:crypto';
 import { Address, Keypair, Operation, rpc, xdr } from '@stellar/stellar-sdk';
-import { addRule, createAccount, DAY, deploy, invokeAs } from './setup.ts';
+import { addRule, createAccount, DAY, deploy } from './setup.ts';
 import { type AccountSigner, addr, bytes, ed25519Signer, external, fund, i128, type RuleKey, server, struct, submit, u32, vec, type Wallet, XLM } from './stellar.ts';
 
 const UNIT = 10_000_000n;
@@ -41,7 +41,7 @@ const signerVal = (s: AccountSigner) => vec([xdr.ScVal.scvSymbol('External'), ad
 export interface Wallets {
   payer: Keypair; payee: Keypair; classic: Keypair;
   /** Smart account, one Ed25519 signer, no policy. */ plain: Wallet;
-  /** Smart account, Ed25519 signer, OpenZeppelin spending_limit (state already written). */ limited: Wallet;
+  /** Smart account, Ed25519 signer, OpenZeppelin spending_limit. */ limited: Wallet;
   /** Smart account, passkey (WebAuthn) signer. */ passkey: Wallet;
   /** Smart account, two Ed25519 signers, OpenZeppelin simple_threshold 2-of-2. */ multisig: Wallet;
   /** Smart account whose code is a CAP-85 external reference, Ed25519 owner signer. */ cap85: Wallet;
@@ -79,10 +79,6 @@ export async function setupWallets(log: (s: string) => void = () => {}): Promise
   const multisig = await rule('2-of-2', [ed25519Signer(ed, Keypair.random()), ed25519Signer(ed, Keypair.random())], [[threshold, struct({ threshold: u32(2) })]]);
   const loud = await rule('loud fixture', [ed25519Signer(ed, Keypair.random())], [[loudPolicy, xdr.ScVal.scvVoid()]]);
   const heavy = await rule('heavy fixture', [ed25519Signer(ed, Keypair.random())], [[heavyPolicy, xdr.ScVal.scvVoid()]]);
-  // A spending limit's first payment writes its state (about ten times the fee of later ones). Pay that once directly,
-  // so the probe measures the ongoing payment an agent makes, not the one-off setup.
-  log('first spending-limit payment, submitted directly, to write the policy state');
-  txs['spending limit setup'] = (await invokeAs(limited, payer, XLM, 'transfer', [addr(account), addr(payee.publicKey()), i128(1n)])).hash;
 
   log('CAP-85: a fleet contract publishes the smart account code under a tag and deploys an account that runs it');
   const fleet = await deploy(payer, 'fleet', [addr(payer.publicKey())]);

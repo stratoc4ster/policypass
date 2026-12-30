@@ -7,6 +7,7 @@ const html = process.argv.includes('--html');
 const columns = [
   ['stock', 'Stock, first payment'],
   ['stock-next', 'Stock, next payment'],
+  ['policypass-default-first', 'PolicyPass default policy, first payment (verify only)'],
   ['policypass-setup-sponsored', 'PolicyPass, first payment (setup sponsored)'],
   ['policypass-default-next', 'PolicyPass default policy, next payment'],
 ] as const;

@@ -1,15 +1,15 @@
-policypass probe: PolicyPass, fee policy 1,000,000 stroops per payment (setup sponsored), first payments, 2026-12-30T19:27:40.511Z, stellar:testnet
+policypass probe: PolicyPass, fee policy 1,000,000 stroops per payment (setup sponsored), first payments, 2026-12-30T20:55:32.347Z, stellar:testnet
 
-ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled c52860c6c4d289ce6afaeeb94bf7c0031bfb639c2a4fad294cdd219edd45d946 (fee 10415 stroops)
-ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 09ed414b7d4f9ec7d70e1e643154bee105b26579dad311dac1699f8981242766 (fee 376195 stroops)
-ok    honest  smart account, ed25519 + spending_limit policy        expect pass    PASS  settled 18c8c7f99de968759706e3e0e29982af071e31d63d107886323447ff2c30736d (fee 79084 stroops)
-ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled 1286c8ef2c5e899d9321136ddfc090d4a3ce25862c1d5b986fd7e54a93d7d830 (fee 399948 stroops)
-ok    honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    PASS  settled d118de1d8b8a2c30774e117036594a5a52220948339ab3330d0d14f867588353 (fee 758371 stroops)
-ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled 282527a16922ca853fccd47d07ea66aaa7e46a0130f38fd2218ee45803affc74 (fee 346747 stroops)
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled 52c4ce2ef501a04a1b3747a5f0d72250c274c6b11d6206712d4aaf626178e1e1 (fee 10415 stroops)
+ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 648449c1e3fb37954473f4be537e24a83a97d23f076156d9759401c22818d36f (fee 384649 stroops)
+ok    honest  smart account, ed25519 + spending_limit policy        expect pass    PASS  settled 8fa2599ef20aaa272d0f944c485285e25218cfae618e4d5b40415d2f1824ac5a (fee 782183 stroops)
+ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled 83c72ee673be4fa25535d270e848029553f0894b8918893fa6652e647cb9c5ae (fee 411442 stroops)
+ok    honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    PASS  settled 349022b2553af472e1febd3a8e82e2ed028ffa83ad1b0f6fe271c4b12a56d172 (fee 775565 stroops)
+ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled e64e988fd450ed015d4683e2ce3e5f8763d0b46edce664b6034a2b5995ca5d65 (fee 354512 stroops)
 ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
 ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
 ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
 ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE value_event_from_other_contract
-ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 7686463 stroops exceeds ceiling 1000000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 7864787 stroops exceeds ceiling 1000000 stroops)
 
 compatibility: 6/6 honest payments accepted · safety: 5/5 tampered payments refused

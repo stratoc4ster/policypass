@@ -23,6 +23,11 @@ const listen = async (stock: boolean, feePolicy: Partial<FeePolicy> = {}) => {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 };
 
+// The facilitators log failed simulations; in this run those come from the tampered transaction, so say so.
+const logError = console.error.bind(console);
+console.error = (...a: unknown[]) =>
+  logError(String(a[0]).startsWith('Simulation error') ? '  (facilitator log, expected: the tampered transaction)' : '  (facilitator log)', ...a);
+
 const dir = new URL('../docs/evidence/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 // A wallet's first payment through a rule costs several times the later ones (it pays rent to extend its state's TTL),

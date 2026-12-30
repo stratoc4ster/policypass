@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T19:28:41.268Z",
+ "at": "2026-12-30T20:56:31.370Z",
  "network": "stellar:testnet",
  "rpc": "https://soroban-testnet.stellar.org",
  "matrixPolicy": {
@@ -8,28 +8,27 @@
   "dailyPayerBudgetStroops": 5000000
  },
  "contracts": {
-  "account": "CCOS677DP4MP42BKUVZNBJQK2XONFZA53S522THICXTB4TOPH36SM726",
-  "capAccount": "CCZ4VNDHUY3UKBSXRLOO2I627WJOOGA7FMTIAJGWYMGIJLRMK2EWDRKN",
-  "fleet": "CDFDHOFE2MSDZXNGAXPUIYLI4T6VN2GB7PNM7F6FTL6DOBX3FSPF5YF4",
-  "ed25519Verifier": "CBAPBTADLEWLZMDXRM4KLV6ORGQZEIEETIEMZ7ZHJBHTBX2FKCE6DKE3",
-  "webauthnVerifier": "CBYYSVXUPY2CRIU3RDHFOH6UT23FWPOD6JHKG5Q327QX23KBPAWWMCVD",
-  "spendingLimit": "CC6ANPSPTRDNKR2EFMRCAXZGB5IVAJSAA3G45LMCEINRQ4UNEHXEAJLB",
-  "simpleThreshold": "CATHDCBOTEBHYENJYF7BKLGJL7NJ3Q3VI3EEKLI26SLH7VQP546SIWI4",
-  "loudPolicy": "CAYMG4GJP46PTMF2DYMYTJM2PH4EGJ5IRCWOXEQJU7SWFDJSWYH5JXYP",
-  "heavyPolicy": "CCAHX5R65IGOOPZGE3IBJ2INAUVZUJLB2G4UONVG3MHIB3EG64UDRRUL"
+  "account": "CC6CW6YDSYD3SIDTHNOVMT27W2EA7EQAXQGHHKNPAWTKT775V5DDGDSE",
+  "capAccount": "CASUIO2XB4M276GZT46QKD7A6RQ6MF5WYNBLVOO55K72Q7QOQKYNPOUA",
+  "fleet": "CA5EYJOEIOF6KLPNPIAL3NT7GJLCWIRZ2CSUGKDBDJWYENPL2EKH2CJM",
+  "ed25519Verifier": "CBQCH2V5G55SZJTDM4L5PG4HSDQMDS7EP3MUG3T4BG4DGFEE3FCFDR7K",
+  "p256Verifier": "CBPUTL2MVPM23X7FTD724ANWJV7MB7UWIR4U7MTT2GYHY7C4OMRR225P",
+  "spendingLimit": "CDM7H3WYIIXSGAUEPF5OM54KTV4SHDOCHLKNZL5TJSVKTJZIIXJ3QZAG",
+  "simpleThreshold": "CACVZVUX34U3AK3KL5EGBL6VTCPY6BUAT4D4F4OONY7DPKUJUE3BVKOR",
+  "loudPolicy": "CDKT44CLNJHEB6XZNA57L3TTR5ENUBR3JPEWWNN3PNXS5VAR4OUOJO7B",
+  "heavyPolicy": "CCIJ7Q66ERL34JWEQOZF5PIJUDLUPULBONMLW5H6LQPMCR5KDZJIVSQE"
  },
  "cap85Executable": "external_ref",
  "cap85UnmodifiedClient": "failed: SimulationFailedError: Stellar simulation failed with error message: HostError: Error(Context, InternalError)",
  "txs": {
-  "rule:ed25519": "3adc4b49e7adbec360c33b587603f141182ecb3e025356fcd69dd457cdfccecc",
-  "rule:spending limit": "e3bb6d231b5d7a3c94e3a3dfc10f55ab0f95e560feb7639b08872eac95352ded",
-  "rule:passkey": "f0fdab5e0eb3cd118c18094ffd5f86e9783cb23971b324188bc3d312d1ea46c2",
-  "rule:2-of-2": "e77121cb8bb8d9ef0e2e7075516061bd03860dfa6fd7a3e101c73e1909024080",
-  "rule:loud fixture": "2097f4547cc15f0ae0ddc0fce7ff88728b389b14a92ac1adb8b1296769808f0d",
-  "rule:heavy fixture": "60eed0828bc52414571aec37e1bf27c3848ed20146be717ae5893a8b1d4cc8c0",
-  "spending limit setup": "8b45721fee5fe2788cb9359c0e10e6868e6fc0a81f22219177f155c3e3e0150f",
-  "cap85 publish": "92ebe94f67137a7761791133ea74d28f17bd6ee5dc50b80e3809f37ef0e50fcb",
-  "cap85 deploy": "39fc4f3b10c38a772a2a19c003024c0b0fdbab23d5c114d08bd225d72c39c06c"
+  "rule:ed25519": "f943174d0b7aa63425a2d567e226336464ae9787f95530637eb10f9dda3e1504",
+  "rule:spending limit": "0d659cd410f03b843495cb9567ec5dc38d103e8bfc38682609c9dc3b12bd33a8",
+  "rule:secp256r1": "ac68086e2059937b9236cacf8fa68fd1dfa375a9b2bf940b133388a5a171ecc6",
+  "rule:2-of-2": "0b2c4368dce9380a47f9932a4dc778568c8c3d97aa08c1ae777d6e58ed3f83d4",
+  "rule:loud fixture": "c5b7bf17c4b7ff0b5877bc400839b1bc4f5a13d946702e02f510617f66fc493b",
+  "rule:heavy fixture": "7129b38ff2070b664dd2a87eb5e025a8c042ab68c211023b3a3d2b729065e96b",
+  "cap85 publish": "aaba032be2ae6c2bd52bfeff8eb6b00bb71e9ca2966c60dd1642e6cb6f379ff4",
+  "cap85 deploy": "a3a8fdaffc4a195830646f4d9d789c475bcc1a0b4f9bdad5731a571ac57ac63e"
  },
  "results": {
   "stock": [
@@ -42,7 +41,7 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "3c0ffb9421d5e42b1397308377afaf951f4f002bdade6a0491a6eff3a21b6ad2",
+     "transaction": "249434333c2f33609be057ec5d9ba1a1b9877e23873451b64152e61ebe77538a",
      "feeStroops": 10415
     }
    },
@@ -54,7 +53,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 436021 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 445744 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "smart-spending-limit",
@@ -64,7 +63,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 93999 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 902553 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "smart-passkey",
@@ -74,7 +73,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 463102 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 476321 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "smart-multisig",
@@ -84,7 +83,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 875242 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 895013 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "smart-cap85",
@@ -94,7 +93,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 402131 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 411060 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "wrong-amount",
@@ -131,7 +130,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 580265 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 593292 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "fee-too-high",
@@ -141,7 +140,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 7686452 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 7864773 stroops exceeds ceiling 50000 stroops"
    }
   ],
   "policypass-default-first": [
@@ -161,15 +160,17 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 436023 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 445745 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "smart-spending-limit",
     "group": "honest",
     "label": "smart account, ed25519 + spending_limit policy",
     "expect": "pass",
-    "got": "pass",
-    "ok": true
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 902556 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "smart-passkey",
@@ -179,7 +180,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 463103 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 476323 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "smart-multisig",
@@ -189,7 +190,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 875242 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 895017 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "smart-cap85",
@@ -199,7 +200,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 402133 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 411062 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "wrong-amount",
@@ -236,7 +237,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 580266 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 593293 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "fee-too-high",
@@ -246,7 +247,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 7686455 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 7864774 stroops exceeds ceiling 100000 stroops"
    }
   ],
   "policypass-setup-sponsored": [
@@ -259,7 +260,7 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "c52860c6c4d289ce6afaeeb94bf7c0031bfb639c2a4fad294cdd219edd45d946",
+     "transaction": "52c4ce2ef501a04a1b3747a5f0d72250c274c6b11d6206712d4aaf626178e1e1",
      "feeStroops": 10415
     }
    },
@@ -272,8 +273,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "09ed414b7d4f9ec7d70e1e643154bee105b26579dad311dac1699f8981242766",
-     "feeStroops": 376195
+     "transaction": "648449c1e3fb37954473f4be537e24a83a97d23f076156d9759401c22818d36f",
+     "feeStroops": 384649
     }
    },
    {
@@ -285,8 +286,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "18c8c7f99de968759706e3e0e29982af071e31d63d107886323447ff2c30736d",
-     "feeStroops": 79084
+     "transaction": "8fa2599ef20aaa272d0f944c485285e25218cfae618e4d5b40415d2f1824ac5a",
+     "feeStroops": 782183
     }
    },
    {
@@ -298,8 +299,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "1286c8ef2c5e899d9321136ddfc090d4a3ce25862c1d5b986fd7e54a93d7d830",
-     "feeStroops": 399948
+     "transaction": "83c72ee673be4fa25535d270e848029553f0894b8918893fa6652e647cb9c5ae",
+     "feeStroops": 411442
     }
    },
    {
@@ -311,8 +312,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "d118de1d8b8a2c30774e117036594a5a52220948339ab3330d0d14f867588353",
-     "feeStroops": 758371
+     "transaction": "349022b2553af472e1febd3a8e82e2ed028ffa83ad1b0f6fe271c4b12a56d172",
+     "feeStroops": 775565
     }
    },
    {
@@ -324,8 +325,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "282527a16922ca853fccd47d07ea66aaa7e46a0130f38fd2218ee45803affc74",
-     "feeStroops": 346747
+     "transaction": "e64e988fd450ed015d4683e2ce3e5f8763d0b46edce664b6034a2b5995ca5d65",
+     "feeStroops": 354512
     }
    },
    {
@@ -372,7 +373,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 7686463 stroops exceeds ceiling 1000000 stroops"
+    "message": "simulation-derived fee 7864787 stroops exceeds ceiling 1000000 stroops"
    }
   ],
   "policypass-default-next": [
@@ -385,7 +386,7 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "57dbeb4ead1d4945746ab142071bda2979874f295da96d8ed2f219f5eb2fbd8c",
+     "transaction": "5fb5663964aaa39a79a83c37d0a8d5ea629e3d3cc0d7637b5edd22cec6b1212f",
      "feeStroops": 10415
     }
    },
@@ -398,8 +399,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "36b6c1d804bdce645ec5997f9ce43a2b5f3a41c4074d1eccd15ebb5bf829c9cc",
-     "feeStroops": 11117
+     "transaction": "ec6012c87bd689797edf115485d9adce226d5c092784ac8e8039735212930c86",
+     "feeStroops": 11118
     }
    },
    {
@@ -411,8 +412,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "fb28605d44a338339bed32f2ae15a2d423488799f2412e2ea87ae21dd39bfc08",
-     "feeStroops": 79222
+     "transaction": "ef0b35f4b6eae4663b264b62ba421e05b5eadf25c7dbb9537f91d087b9aecf56",
+     "feeStroops": 80586
     }
    },
    {
@@ -424,8 +425,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "807afa779ee4f2e5a94a36296380c961d4f0edee501c4609de27cadcf6cd18ab",
-     "feeStroops": 12674
+     "transaction": "7724dd21b7392a75c481f7e049ce70e4ecc7ce634cc4b2675694d2a47a900c5f",
+     "feeStroops": 12675
     }
    },
    {
@@ -437,8 +438,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "badafb4a2f08856a59b2a8fb13f1c61284dcd4ea5b1f51ce90ca17fadb83b8b2",
-     "feeStroops": 14612
+     "transaction": "54265bd61e70b2a88119221aa27a6a727c3c278fcde4c7757a2ea8e29af39c02",
+     "feeStroops": 14613
     }
    },
    {
@@ -450,8 +451,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "f6693770a1a93e588f8350d26e4b81dcb35e347ea28ef48aa1736c19edba3c22",
-     "feeStroops": 11269
+     "transaction": "8f8f22bfbb5b8b8ce97d5281b28226edbe5d0670daa190112c4b9f1d9ad73f8b",
+     "feeStroops": 11271
     }
    },
    {
@@ -489,7 +490,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 581153 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 593314 stroops exceeds ceiling 100000 stroops"
    },
    {
     "id": "fee-too-high",
@@ -499,7 +500,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 7698361 stroops exceeds ceiling 100000 stroops"
+    "message": "simulation-derived fee 7864796 stroops exceeds ceiling 100000 stroops"
    }
   ],
   "stock-next": [
@@ -512,7 +513,7 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "dc57ca87b75aa485f15f3324819532d46fef551c782bd824ce2eac5904809d91",
+     "transaction": "cde596e5153aede7b8152612891552e98568a2fdff3105b220c11706c96621ec",
      "feeStroops": 10415
     }
    },
@@ -525,8 +526,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "2e0bc99846ce3fa25f59ce0c5baaed9117d5038842d6c957206b523dd12d7a15",
-     "feeStroops": 11117
+     "transaction": "cb8b5103a74958dd94ccd36bd4cc27d65d9115f7d7de3d4a8ef8db2047b1401f",
+     "feeStroops": 11118
     }
    },
    {
@@ -537,7 +538,7 @@
     "got": "refuse",
     "ok": false,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 94187 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 95762 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "smart-passkey",
@@ -548,8 +549,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "d25dc9eb9938bc68eaa3e690aeece6820be1dba8198be9775041428a90c2044c",
-     "feeStroops": 12674
+     "transaction": "598864fb9b22649c389e2f4aa7d44ff480a12d328da91ae5f2109108f806007c",
+     "feeStroops": 12675
     }
    },
    {
@@ -570,8 +571,8 @@
     "ok": true,
     "settle": {
      "success": true,
-     "transaction": "9f8b5bb893c987dce5e935ff8adef524aa9b1baba0d4088e55117c58e4429257",
-     "feeStroops": 11269
+     "transaction": "276e0a7c3d2d0d220ff1aa0d488341ab0fbc1d9c20c44c3fe7f57c03e7e74b1a",
+     "feeStroops": 11271
     }
    },
    {
@@ -609,7 +610,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 581162 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 593321 stroops exceeds ceiling 50000 stroops"
    },
    {
     "id": "fee-too-high",
@@ -619,7 +620,7 @@
     "got": "refuse",
     "ok": true,
     "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
-    "message": "simulation-derived fee 7698367 stroops exceeds ceiling 50000 stroops"
+    "message": "simulation-derived fee 7864803 stroops exceeds ceiling 50000 stroops"
    }
   ]
  }
