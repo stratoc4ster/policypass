@@ -13,7 +13,9 @@
     "demo": "node src/demo.ts",
     "test": "node --test 'test/*.test.ts'",
     "typecheck": "tsc",
-    "test:live": "LIVE=1 node --test test/live.test.ts"
+    "test:live": "LIVE=1 node --test test/live.test.ts",
+    "probe": "node src/cli.ts probe",
+    "matrix": "node src/matrix.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
@@ -27,5 +29,8 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "typescript": "^7.1.2"
+  },
+  "bin": {
+    "policypass": "src/cli.ts"
   }
 }

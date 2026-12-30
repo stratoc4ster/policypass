@@ -1,12 +1,18 @@
 import { createServer, type Server } from 'node:http';
 import { x402Facilitator } from '@x402/core/facilitator';
 import { createEd25519Signer } from '@x402/stellar';
+import { ExactStellarScheme as StockScheme } from '@x402/stellar/exact/facilitator';
 import { type FeePolicy, PolicyAwareScheme } from './scheme.ts';
 import { RPC_URL } from './stellar.ts';
 
-/** The x402 facilitator HTTP interface (GET /supported, POST /verify, POST /settle) around the policy-aware scheme. */
-export function facilitatorServer(secret: string, feePolicy: Partial<FeePolicy> = {}): Server {
-  const facilitator = new x402Facilitator().register('stellar:testnet', new PolicyAwareScheme([createEd25519Signer(secret, 'stellar:testnet')], { rpcConfig: { url: RPC_URL }, feePolicy }));
+/**
+ * The x402 facilitator HTTP interface (GET /supported, POST /verify, POST /settle) around the policy-aware scheme, or,
+ * with `stock`, around the unmodified @x402/stellar scheme (for side-by-side comparisons).
+ */
+export function facilitatorServer(secret: string, feePolicy: Partial<FeePolicy> = {}, { stock = false } = {}): Server {
+  const signers = [createEd25519Signer(secret, 'stellar:testnet')];
+  const scheme = stock ? new StockScheme(signers, { rpcConfig: { url: RPC_URL } }) : new PolicyAwareScheme(signers, { rpcConfig: { url: RPC_URL }, feePolicy });
+  const facilitator = new x402Facilitator().register('stellar:testnet', scheme);
   return createServer(async (req, res) => {
     const reply = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
@@ -42,5 +48,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (!Number.isFinite(v) || v < 0) throw new Error(`${env} must be a non-negative number`);
     policy[key] = v;
   }
-  facilitatorServer(secret, policy).listen(port, () => console.log(`facilitator on http://localhost:${port}`));
+  const stock = process.argv.includes('--stock');
+  facilitatorServer(secret, policy, { stock }).listen(port, () => console.log(`${stock ? 'stock @x402/stellar' : 'PolicyPass'} facilitator on http://localhost:${port}`));
 }
