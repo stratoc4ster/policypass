@@ -1,0 +1,34 @@
+{
+ "network": "stellar:testnet",
+ "rpc": "https://soroban-testnet.stellar.org",
+ "at": "2026-12-30T13:42:13.097Z",
+ "account": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3",
+ "verifier": "CC2GNM2FC5JYP7YFDQG34YTSNQ3SLIN4JDEHXHQ5276Z5KO7TZ2JY33Y",
+ "spendingLimit": "CD3LGMVA7ZS2JO5RXIW4SJTSALCKHMQGEAS5ZQSQEGRSQJJDEG6QCK3R",
+ "rule": 1,
+ "ruleTx": "39e97bf39e0a16fd2116872f690581266794c462d78fa2b921814516b205ec31",
+ "payee": "GCZGMTL6XKTBITZ3QYEPN2ZUJTC6VIIBRM4T2H7NL2HRE7YCWFQVI5A3",
+ "stock": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+  "payer": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3",
+  "invalidMessage": "simulation-derived fee 847534 stroops exceeds ceiling 50000 stroops"
+ },
+ "stockAnyFee": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_event_not_transfer",
+  "payer": "CDWRLSSYP6UDSHFB3DZWQUCLP25TLXWEBM5ZFDDLZTUPQ5FW3RN7MVO3"
+ },
+ "policyAware": [
+  {
+   "status": 200,
+   "transaction": "a871fe1a77d74b9ffbe2e620fce7c510845ea77374ab2799b81435855799471e",
+   "feeStroops": 734331
+  },
+  {
+   "status": 200,
+   "transaction": "a7c28b19308f05e9674bea565bec0d287de76256328f5095e496c4971a26b055",
+   "feeStroops": 76252
+  }
+ ]
+}

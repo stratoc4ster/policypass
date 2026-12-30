@@ -1,0 +1,8 @@
+PolicyPass
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Includes, unchanged, as deployable contracts:
+- OpenZeppelin stellar-accounts 0.8.0 (smart account, Ed25519 verifier, spending_limit policy), MIT License,
+  https://github.com/OpenZeppelin/stellar-contracts
+Extends, at runtime:
+- @x402/stellar 2.35.0 (the exact-scheme facilitator), Apache-2.0, https://github.com/x402-foundation/x402
