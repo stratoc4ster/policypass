@@ -1,4 +1,5 @@
-import { Address, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { getRpcClient } from '@x402/stellar';
 import { ExactStellarScheme } from '@x402/stellar/exact/facilitator';
 
 /** Event names that move or unlock value in Stellar token contracts (SEP-41 and the Stellar Asset Contract). */
@@ -74,6 +75,19 @@ export function feeRefusal(fee: number, asset: string, amount: bigint, spentToda
   return undefined;
 }
 
+/** One line saying why a settlement failed: the facilitator's reason, then what the network said (status, result code). */
+export function settleFailure(s: { errorReason?: string; errorMessage?: string }) {
+  const reason = s.errorReason ?? 'settlement failed (no reason given)';
+  return s.errorMessage && s.errorMessage !== reason ? `${reason}: ${s.errorMessage}` : reason;
+}
+
+/** What became of a submitted transaction, from `getTransaction`. */
+export function onChainResult(t: rpc.Api.GetTransactionResponse) {
+  if (t.status === 'NOT_FOUND') return 'not on chain after polling (dropped or timed out)';
+  if (t.status === 'FAILED') return `failed on chain (${t.resultXdr.result.type})`;
+  return 'succeeded on chain';
+}
+
 type Options = NonNullable<ConstructorParameters<typeof ExactStellarScheme>[1]>;
 type Verified = { response: { isValid: boolean; invalidReason?: string; invalidMessage?: string; payer?: string }; simResponse?: { minResourceFee: string } };
 type Payload = Parameters<ExactStellarScheme['verify']>[0];
@@ -125,6 +139,13 @@ export class PolicyAwareScheme extends ExactStellarScheme {
       const key = `${utcDay()} ${settled.payer}`;
       this.spent.set(key, (this.spent.get(key) ?? 0) + fee);
     }
+    // The stock path says only "transaction failed" once a submitted transaction doesn't succeed in time; say what
+    // the network did with it.
+    if (!settled.success && settled.errorReason === 'settle_exact_stellar_transaction_failed' && settled.transaction && !settled.errorMessage) {
+      const t = await getRpcClient(requirements.network, this.rpcConfig).getTransaction(settled.transaction).catch(() => null);
+      settled.errorMessage = `transaction ${settled.transaction} ${t ? onChainResult(t) : 'status unknown (getTransaction failed)'}`;
+    }
+    if (!settled.success) console.log(`facilitator: settlement failed: ${settleFailure(settled)}`);
     return settled;
   }
 }

@@ -10,7 +10,7 @@ import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { createEd25519Signer } from '@x402/stellar';
 import { ExactStellarScheme as StellarClient } from '@x402/stellar/exact/client';
 import { type BrowserPasskey, browserPasskeySigner, derToLowS } from './passkey.ts';
-import { PolicyAwareScheme } from './scheme.ts';
+import { PolicyAwareScheme, settleFailure } from './scheme.ts';
 import { addAgentRule, addRule, clientSigner, contractLink, DAY, deployCode, txLink, UNIT } from './setup.ts';
 import { addr, bytes, ed25519Signer, external, fund, i128, RPC_URL, server, struct, submit, sym, u32, vec, type RuleKey, type Wallet, XLM } from './stellar.ts';
 
@@ -133,7 +133,7 @@ async function run() {
     const verified = await facilitator.verify(payload, requirements as never);
     if (!verified.isValid) throw new Error(`facilitator refused: ${verified.invalidReason} ${verified.invalidMessage ?? ''}`);
     const settled = await facilitator.settle(payload, requirements as never);
-    if (!settled.success) throw new Error(`settlement failed: ${settled.errorReason}`);
+    if (!settled.success) throw new Error(`settlement failed: ${settleFailure(settled)}`);
     return settled.transaction;
   };
   const paid = async (hash: string) => `paid ${link(txLink(hash), short(hash))}, fee ${(await feeOf(hash))?.toLocaleString('en-US')} stroops (paid by the facilitator)`;
