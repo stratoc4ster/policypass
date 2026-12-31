@@ -20,6 +20,8 @@ stellar-accounts). Sellers point their server at it instead.
 GitHub Pages is on): fresh testnet keys, a new wallet with a 2 XLM daily limit, and a passkey you create on your
 device as the owner. About a minute. From a clone: `npm ci && npm run verify`.
 
+**▶ [Watch the 64-second video](https://youtu.be/Lft3H7nSoDI)**
+
 ![Recorded run of npm run demo:approve on Stellar testnet: the agent pays 0.5 XLM alone (HTTP 200), a 1.9 XLM purchase over its 2 XLM daily limit is not paid, then the owner approves with a passkey and the same 1.9 XLM purchase is paid (HTTP 200).](docs/media/demo-approve.gif)
 
 ## Who it's for
