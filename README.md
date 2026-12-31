@@ -1,14 +1,36 @@
 # PolicyPass
 
-**The safest wallet you can give an agent is the one that can't pay.** Put a spending limit on a Stellar smart
-wallet, and the stock x402 facilitator refuses its payments.
+**AI agents now pay for things on their own. The safe move is to give yours a wallet with a daily limit.**
 
-**PolicyPass is a drop-in x402 facilitator that makes those wallets pay.** It keeps the stock payment checks, the
-wallet's own contract still enforces the limit, and the owner can approve an over-limit purchase with a passkey.
+But on Stellar, the standard payment service that sellers use to accept those payments (the x402 *facilitator*)
+refuses wallets with limits. It's like a card terminal that declines every card with a spending cap. So today you
+choose: no limit, or an agent that can't pay.
 
-**▶ [Run the live demo in your browser](https://stratoc4ster.github.io/policypass/)** (live once GitHub Pages is on):
-fresh testnet keys, a new smart account with a 2 XLM daily limit, and a passkey you create on your device as the
-owner. About a minute. From a clone: `npm ci && npm run verify`.
+**PolicyPass is a payment service that accepts wallets with limits.** Sellers point their server at it instead.
+
+- **The limit lives in the wallet,** so even a hijacked agent can't spend past it. For one purchase over the limit,
+  the owner can approve with a passkey.
+- **Tampered payments are still refused:** five kinds, refused 5 of 5.
+- **Proof, on testnet:** the standard service paid 0 of 2 wallets with limits or co-signers; PolicyPass paid both
+  ([matrix](docs/MATRIX.md), Dec 30: ongoing payments, default settings; a wallet's very first payment costs more, and
+  PolicyPass pays it only if the operator chooses to sponsor it).
+
+**Safe shouldn't mean stuck. ▶ [Try it in your browser](https://stratoc4ster.github.io/policypass/)** (live once
+GitHub Pages is on): fresh testnet keys, a new wallet with a 2 XLM daily limit, and a passkey you create on your
+device as the owner. About a minute. From a clone: `npm ci && npm run verify`.
+
+![Recorded run of npm run demo:approve on Stellar testnet: the agent pays 0.5 XLM alone (HTTP 200), a 1.9 XLM purchase over its 2 XLM daily limit is not paid, then the owner approves with a passkey and the same 1.9 XLM purchase is paid (HTTP 200).](docs/media/demo-approve.gif)
+
+## Who it's for
+
+- **Sellers and facilitator operators:** point your server at PolicyPass instead of the standard x402 facilitator, and
+  buyers whose wallets have limits can pay you. A fee policy bounds what you sponsor per payment and per payer per day.
+- **Wallet builders:** add x402 payments to an OpenZeppelin smart wallet; [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md)
+  lists the files to copy and the code for each step.
+- **Agent developers:** give an agent a wallet whose limit is enforced on chain, not by the agent's own code, and it
+  can still pay for x402 APIs.
+
+## How it works
 
 The refusal, recorded on testnet: a 0.1 XLM payment from a smart wallet with OpenZeppelin's `spending_limit`
 ([`demo-run.log`](docs/evidence/demo-run.log)):
@@ -18,28 +40,11 @@ Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee
   ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
 ```
 
-- **Measured against stock, wallet by wallet.** On testnet, ongoing payments from wallets with a policy (spending
-  limit, 2-of-2 multisig): stock `@x402/stellar` 2.35.0 refused 2 of 2, PolicyPass paid 2 of 2 with default settings.
-  Five kinds of tampered payment: both refused 5 of 5 ([matrix](docs/MATRIX.md)). `policypass probe <url>` runs the same checks against any facilitator.
-- **The limit still holds; the owner's passkey approves one payment past it.** The agent alone pays 0.5 XLM and is
-  refused 1.9 XLM by its 2 XLM daily limit. The owner's passkey signs that exact payment, the wallet checks the
-  signature on chain, and the 1.9 XLM is paid
-  ([`64d68818…`](https://stellar.expert/explorer/testnet/tx/64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac)).
-- **A fix anyone can adopt, not a fork.** Run the facilitator as is, or apply the [patch](docs/upstream/) to
-  `@x402/stellar`: it passes x402's own 189 unmodified tests plus 9 new ones.
-
-![Recorded run of npm run demo:approve on Stellar testnet: the agent pays 0.5 XLM alone (HTTP 200), a 1.9 XLM purchase over its 2 XLM daily limit is not paid, then the owner approves with a passkey and the same 1.9 XLM purchase is paid (HTTP 200).](docs/media/demo-approve.gif)
-
-## Who it's for
-
-- **Facilitator operators** and x402 sellers: run PolicyPass in place of the stock facilitator and smart-wallet buyers
-  can pay you. A fee policy bounds what you sponsor per payment and per payer per day.
-- **Wallet builders:** add x402 payments to an OpenZeppelin smart wallet; [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md)
-  lists the files to copy and the code for each step.
-- **Agent developers:** give an agent a wallet whose limit is enforced on chain, not by the agent's own code, and it
-  can still pay for x402 APIs.
-
-## How it works
+In the matrix (testnet, Dec 30), wallet by wallet: ongoing payments from wallets with a policy (spending limit, 2-of-2
+multisig) were refused 2 of 2 by stock `@x402/stellar` 2.35.0 and paid 2 of 2 by PolicyPass with default settings;
+both refused the five kinds of tampered payment 5 of 5 ([matrix](docs/MATRIX.md)). `policypass probe <url>` runs the
+same checks against any facilitator. PolicyPass is a fix anyone can adopt, not a fork: run the facilitator as is, or
+apply the [patch](docs/upstream/) to `@x402/stellar`; it passes x402's own 189 unmodified tests plus 9 new ones.
 
 1. The agent's smart wallet (OpenZeppelin `stellar-accounts` 0.8.0) signs the x402 payment through a rule: the agent's
    key alone under a `spending_limit`, or the agent plus the owner's passkey for an over-limit purchase.

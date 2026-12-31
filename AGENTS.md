@@ -1,8 +1,10 @@
 # AGENTS.md: for AI assistants checking this repo
 
-PolicyPass is an x402 facilitator for Stellar. The stock `@x402/stellar` 2.35.0 facilitator refuses payments from
-smart wallets with a policy (OpenZeppelin `spending_limit`, `simple_threshold`); PolicyPass settles them, keeps the
-stock payment checks, and lets an owner approve an over-limit payment with a passkey. Testnet only.
+In plain words: AI agents pay for things on their own, and the safe move is a wallet with a daily limit. The standard
+x402 payment service ("facilitator") on Stellar, stock `@x402/stellar` 2.35.0, refuses wallets with a policy
+(OpenZeppelin `spending_limit`, or `simple_threshold` co-signers). PolicyPass is a facilitator that accepts them:
+sellers point their server at it, the limit stays enforced by the wallet's contract, tampered payments are still
+refused, and an owner can approve an over-limit payment with a passkey. Testnet only.
 
 ## Setup
 
@@ -49,7 +51,7 @@ tracked files. Without it, `demo` and `demo:approve` write their run to the git-
 | Claim | Check |
 |---|---|
 | Stock refuses: fee 945,965 vs ceiling 50,000, then `event_not_transfer` | `grep -n "Stock\|no fee ceiling" docs/evidence/demo-run.log`; same values in `demo-run.json` under `stock` and `stockAnyFee` |
-| Policy wallets, ongoing payments: stock refused 2/2, PolicyPass paid 2/2 | `docs/MATRIX.md`, rows `spending_limit` and `simple_threshold`, columns 2 and 5 |
+| Wallets with limits or co-signers, ongoing payments: stock paid 0 of 2 (refused 2/2), PolicyPass paid 2/2, default settings | `docs/MATRIX.md`, rows `spending_limit` and `simple_threshold`, columns 2 and 5 |
 | Tampered payments refused 5/5 by both | `grep -c "tamper.*REFUSE" docs/evidence/probe-stock.txt` and the PolicyPass probe files: 5 each |
 | 1.9 XLM refused alone, paid with the passkey | `docs/evidence/approve-run.json`: `overLimit.refusal`, `withApproval.transaction` = `64d68818…`; open it on `https://stellar.expert/explorer/testnet/tx/<hash>` |
 | 189 unmodified + 9 new x402 tests pass with the patch | `tail docs/upstream/vitest-before.log docs/upstream/vitest-after.log` |
