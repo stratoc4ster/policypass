@@ -3,8 +3,9 @@
 - **It replaces private methods.** `validateSimulationEvents` and `_verify` are private in `@x402/stellar`'s
   typings. The `@x402/*` packages are pinned to exactly 2.35.0, and a test fails if the stock facilitator stops calling
   them. Making both rules public options upstream would remove the need.
-- **First payments are expensive**, and the facilitator pays them: 93% of a 0.1 XLM payment on Dec 31, 2026 (929,143
-  stroops, [`demo-run-2026-12-31.json`](evidence/demo-run-2026-12-31.json); see
+- **First payments are expensive**, and the facilitator pays them: 93–95% of a 0.1 XLM payment in Dec 31 runs (929,143 stroops in
+  [`demo-run-2026-12-31.json`](evidence/demo-run-2026-12-31.json), 950,059 in
+  [`verify-cold-2026-12-31.log`](evidence/verify-cold-2026-12-31.log)); see
   [setup sponsored](FEES.md#setup-sponsored)). The default policy refuses them; sponsoring them is an operator decision with
   a per-payer daily budget as the backstop.
 - **The default daily budget is small.** 1,000,000 stroops covers 10 ongoing payments a day from one spending-limit

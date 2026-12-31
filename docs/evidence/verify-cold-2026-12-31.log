@@ -1,0 +1,374 @@
+
+> policypass@0.1.0 verify
+> node scripts/verify.ts
+
+
+=== typecheck: npm run typecheck
+
+> policypass@0.1.0 typecheck
+> tsc
+
+
+=== npm test (offline): npm test
+
+> policypass@0.1.0 test
+> node --test 'test/*.test.ts'
+
+✔ authenticator DER signatures, high or low S, become raw low-S signatures that still verify (4.513417ms)
+✔ the facilitator serves the x402 HTTP interface: GET /supported lists exact on stellar:testnet (33.748125ms)
+✔ a paywall behind it answers 402 with the price, asset and payee (9.987917ms)
+✔ clientSigner signs an auth entry for the smart account through one rule (2.786875ms)
+facilitator: refused policypass_fee_exceeds_payment_share: fee 60000 stroops
+facilitator: refused policypass_payer_daily_fee_budget_exceeded: fee 90000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: fee 300000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: fee 300000 stroops
+facilitator: settlement failed: invalid_exact_stellar_payload_fee_exceeds_maximum
+✔ a payment the stock checks pass but that names no payer is refused (43.826458ms)
+✔ a stock refusal comes back unchanged (0.455833ms)
+✔ an XLM payment whose fee is over half its value is refused (1.612459ms)
+✔ settled fees count against the payer, until its daily budget refuses the next payment (0.859167ms)
+✔ a refused settlement costs the payer nothing (0.658042ms)
+﹣ control: an honest payment from a rule with a spending limit verifies (0.491375ms) # SKIP
+﹣ a payment checked against a higher amount is refused (0.08825ms) # SKIP
+﹣ a payment checked against another payee is refused (0.104167ms) # SKIP
+﹣ a transaction whose amount was changed after signing is refused (0.053625ms) # SKIP
+﹣ a payment whose policy emits a value event of its own is refused (0.055458ms) # SKIP
+✔ no tracked file contains a local path (41.004292ms)
+✔ the plain transfer passes, as with the stock facilitator (2.009ms)
+✔ a policy event next to the transfer passes: the case the stock facilitator refuses (0.121084ms)
+✔ an event with no symbol topic from another contract passes (0.061833ms)
+✔ a second transfer of the asset is refused (0.049417ms)
+✔ an approve on the asset next to the transfer is refused (0.082ms)
+✔ any other contract moving value is refused (0.315417ms)
+✔ a mint from a policy contract is refused (0.092375ms)
+✔ no transfer is refused (0.059708ms)
+✔ the wrong payee is refused (0.070959ms)
+✔ the wrong payer is refused (0.092834ms)
+✔ the wrong amount is refused (0.066834ms)
+✔ a burn on the asset instead of the transfer is refused (0.044625ms)
+✔ the stock facilitator still routes its event check through the method this one replaces (1.477875ms)
+✔ by default a 76,252-stroop fee on a 0.1 XLM payment passes (0.2225ms)
+✔ by default the first payment of a new rule, 734,331 stroops, is refused (0.0685ms)
+✔ an XLM payment whose fee is over half its value is refused (0.045375ms)
+✔ the share rule does not apply to other assets, whose units are not stroops (0.026791ms)
+✔ a payer over its daily budget is refused (0.037209ms)
+✔ a generous policy lets the first payment through (0.035166ms)
+✔ the scheme passes its fee ceiling to the stock check (0.492709ms)
+✔ a failed settlement says why: the facilitator reason and the network result (0.071959ms)
+✔ a submitted transaction that did not succeed is described by its on-chain status (0.056791ms)
+✔ submit: try again later is resubmitted once, visibly, and succeeds (52.555958ms)
+✔ submit: a bad sequence number is resubmitted with a refreshed sequence (4.456833ms)
+✔ submit: not on chain after polling is resubmitted once (2.785292ms)
+✔ submit: a first submission that landed late is kept, not done twice (2.716083ms)
+✔ submit: an RPC error such as -32004 is retried (4.801708ms)
+✔ submit: a real failure is not retried (5.968584ms)
+✔ submit: a simulation (contract) error is not retried (0.798292ms)
+✔ submit: a retry that fails too throws; no third try (1.990459ms)
+✔ fund: a Friendbot 5xx is retried once; an account Friendbot already funded is not funded twice (0.967625ms)
+✔ fund: Friendbot refusing (400) is not retried (0.569541ms)
+✔ transientSetupError: which failures are testnet glitches (0.193709ms)
+✔ npm run site bundles the live demo for the browser (193.527084ms)
+﹣ the live demo runs end to end in Chromium on testnet, desktop and mobile (0.093417ms) # set LIVE=1 (npm run test:site)
+✔ checked against another asset: refused before simulation (6.291375ms)
+✔ checked against another payee: refused (1.65625ms)
+✔ checked against a higher amount: refused (1.260959ms)
+✔ a transaction that does not parse: refused (0.631167ms)
+✔ amount changed after the payer signed: simulation fails, refused (1.24675ms)
+✔ over the default 200,000-stroop fee bound: refused (1.2605ms)
+✔ a policy emits its own transfer event: refused even with fees sponsored (1.657292ms)
+✔ a policy approves a spender next to the payment: refused (1.470667ms)
+✔ the asset moves value twice: refused (1.380292ms)
+✔ settle: testnet says try again later; resubmitted once, visibly, and paid (5.041084ms)
+✔ settle: a bad sequence number is resubmitted once with a fresh one (2.167209ms)
+✔ settle: a retry that fails too is reported with both results, no third try (2.123167ms)
+✔ settle: a non-transient submission error is not retried (1.371667ms)
+✔ settle: a policy refusal is never retried and nothing is submitted (0.975625ms)
+✔ the passkey signer answers a WebAuthn get the way OpenZeppelin's verifier checks it (7.855584ms)
+✔ the probe summary counts honest payments accepted and tampered ones refused (0.299083ms)
+ℹ tests 66
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 3810.083875
+
+=== cargo test (contracts): ~/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/cargo test
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling version_check v0.9.5
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.230
+   Compiling zmij v1.0.23
+   Compiling typenum v1.20.1
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling subtle v2.6.1
+   Compiling autocfg v1.5.2
+   Compiling const-oid v0.9.6
+   Compiling ident_case v1.0.1
+   Compiling strsim v0.11.1
+   Compiling semver v1.0.28
+   Compiling zerocopy v0.8.66
+   Compiling schemars v0.8.22
+   Compiling generic-array v0.14.9
+   Compiling num-traits v0.2.19
+   Compiling dyn-clone v1.0.20
+   Compiling data-encoding v2.11.1
+   Compiling paste v1.0.15
+   Compiling rustc_version v0.4.1
+   Compiling escape-bytes v0.1.1
+   Compiling ethnum v1.5.3
+   Compiling ahash v0.8.17
+   Compiling base16ct v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling either v1.19.0
+   Compiling equivalent v1.0.3
+   Compiling arrayvec v0.7.9
+   Compiling num-integer v0.1.47
+   Compiling itertools v0.13.0
+   Compiling indexmap v2.15.0
+   Compiling num-bigint v0.4.8
+   Compiling base64 v0.22.1
+   Compiling allocator-api2 v0.2.22
+   Compiling libm v0.2.16
+   Compiling once_cell v1.21.4
+   Compiling wasmparser v0.116.1
+   Compiling hashbrown v0.15.5
+   Compiling hybrid-array v0.4.16
+   Compiling thiserror v1.0.69
+   Compiling curve25519-dalek v4.1.3
+   Compiling indexmap-nostd v0.4.0
+   Compiling static_assertions v1.1.0
+   Compiling downcast-rs v1.2.1
+   Compiling wasmparser-nostd v0.100.2
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling curve25519-dalek v5.1.0
+   Compiling spin v0.9.9
+   Compiling prettyplease v0.2.37
+   Compiling fnv v1.0.7
+   Compiling smallvec v1.16.6
+   Compiling wasmi_arena v0.4.1
+   Compiling digest v0.11.3
+   Compiling heapless v0.8.0
+   Compiling getrandom v0.2.17
+   Compiling cpufeatures v0.2.17
+   Compiling rand_core v0.6.4
+   Compiling keccak v0.1.6
+   Compiling ff v0.13.1
+   Compiling group v0.13.0
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling byteorder v1.5.1
+   Compiling soroban-env-host v28.0.2
+   Compiling ppv-lite86 v0.2.21
+   Compiling crypto-common v0.1.6
+   Compiling block-buffer v0.10.4
+   Compiling rand_chacha v0.3.1
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling rand v0.8.8
+   Compiling hash32 v0.3.1
+   Compiling dtor-proc-macro v0.0.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling hex-literal v0.4.1
+   Compiling heck v0.5.0
+   Compiling dtor v0.1.1
+   Compiling ctor-proc-macro v0.0.6
+   Compiling ark-std v0.5.0
+   Compiling ryu v1.0.23
+   Compiling wasmi_core v0.13.0
+   Compiling darling_core v0.24.1
+   Compiling darling_core v0.20.11
+   Compiling macro-string v0.1.4
+   Compiling serde_derive v1.0.230
+   Compiling enum-ordinalize-derive v4.4.2
+   Compiling zeroize_derive v1.5.0
+   Compiling cfg_eval v0.1.2
+   Compiling ark-serialize-derive v0.5.0
+   Compiling ark-ff-asm v0.5.0
+   Compiling ark-ff-macros v0.5.0
+   Compiling num-derive v0.4.2
+   Compiling thiserror-impl v1.0.69
+   Compiling enum-ordinalize v4.4.2
+   Compiling derive_arbitrary v1.3.2
+   Compiling soroban-builtin-sdk-macros v28.0.2
+   Compiling zeroize v1.9.2
+   Compiling bytes-lit v0.0.6
+   Compiling visibility v0.1.1
+   Compiling arbitrary v1.3.2
+   Compiling darling_macro v0.20.11
+   Compiling darling_macro v0.24.1
+   Compiling ctor v0.5.0
+   Compiling darling v0.20.11
+   Compiling darling v0.24.1
+   Compiling soroban-wasmi v0.31.1-soroban.20.0.1
+   Compiling educe v0.6.0
+   Compiling der v0.7.10
+   Compiling crypto-bigint v0.5.5
+   Compiling sec1 v0.7.3
+   Compiling ark-serialize v0.5.0
+   Compiling signature v2.2.0
+   Compiling hmac v0.12.1
+   Compiling sha3 v0.10.9
+   Compiling ed25519 v2.2.3
+   Compiling rfc6979 v0.4.0
+   Compiling ed25519-dalek v2.2.0
+   Compiling elliptic-curve v0.13.8
+   Compiling ecdsa v0.16.9
+   Compiling primeorder v0.13.6
+   Compiling p256 v0.13.2
+   Compiling k256 v0.13.4
+   Compiling serde_with_macros v3.25.0
+   Compiling crate-git-revision v0.0.9
+   Compiling crate-git-revision v0.0.6
+   Compiling hex v0.4.3
+   Compiling serde-json-core v0.6.0
+   Compiling stellar-strkey v0.0.13
+   Compiling stellar-strkey v0.0.16
+   Compiling stellar-xdr v28.0.0
+   Compiling soroban-env-common v28.0.2
+   Compiling soroban-sdk v28.0.0
+   Compiling ark-ff v0.5.0
+   Compiling serde_with v3.25.0
+   Compiling ark-poly v0.5.0
+   Compiling ark-ec v0.5.0
+   Compiling ark-bls12-381 v0.5.0
+   Compiling ark-bn254 v0.5.0
+   Compiling soroban-spec v28.0.0
+   Compiling soroban-spec-rust v28.0.0
+   Compiling soroban-env-macros v28.0.2
+   Compiling soroban-sdk-macros v28.0.0
+   Compiling soroban-ledger-snapshot v28.0.0
+   Compiling stellar-accounts v0.8.0
+   Compiling fleet v0.1.0 (./contracts/fleet)
+   Compiling heavy-policy v0.1.0 (./contracts/heavy-policy)
+   Compiling spending-limit v0.1.0 (./contracts/spending-limit)
+   Compiling ed25519-verifier v0.1.0 (./contracts/ed25519-verifier)
+   Compiling simple-threshold v0.1.0 (./contracts/simple-threshold)
+   Compiling loud-policy v0.1.0 (./contracts/loud-policy)
+   Compiling webauthn-verifier v0.1.0 (./contracts/webauthn-verifier)
+   Compiling account v0.1.0 (./contracts/account)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.53s
+     Running unittests src/lib.rs (target/debug/build/account/b34992c0eae14a9d/out/account-b34992c0eae14a9d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/policies.rs (target/debug/build/account/a9af46e27f1d2616/out/policies-a9af46e27f1d2616)
+
+running 6 tests
+test ed25519_rule_needs_the_rule_signer ... ok
+test loud_policy_allows_but_emits_a_transfer_event_from_itself ... ok
+test spending_limit_allows_up_to_the_limit_then_refuses ... ok
+test simple_threshold_needs_both_signers ... ok
+test over_the_limit_the_owner_cosigns_through_an_approval_rule ... ok
+test heavy_policy_writes_32_kib_per_payment ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running unittests src/lib.rs (target/debug/build/ed25519-verifier/2e286148bf5fa9c3/out/ed25519_verifier-2e286148bf5fa9c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/fleet/370946616acf645c/out/fleet-370946616acf645c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fleet.rs (target/debug/build/fleet/3c77697fc6354799/out/fleet-3c77697fc6354799)
+
+running 2 tests
+test publish_and_deploy_need_the_admin ... ok
+test deployed_contract_runs_the_published_code ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/heavy-policy/469ba14ae421a8a7/out/heavy_policy-469ba14ae421a8a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/loud-policy/2bb867a6fa331c26/out/loud_policy-2bb867a6fa331c26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/simple-threshold/99dbdbc38ad92d4a/out/simple_threshold-99dbdbc38ad92d4a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/spending-limit/6b472f7a672963d9/out/spending_limit-6b472f7a672963d9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/webauthn-verifier/e0358eabda718d6f/out/webauthn_verifier-e0358eabda718d6f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chromium.rs (target/debug/build/webauthn-verifier/63b103beec39652f/out/chromium-63b103beec39652f)
+
+running 2 tests
+test chromium_assertion_for_another_payload_is_refused - should panic ... ok
+test chromium_assertions_verify ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+=== npm run demo (live, testnet): npm run demo
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CCLKTUBY7SIAW74DGQ2QIGZQ4V6A42765EOM7543WTRGQBH43NIRBAQB
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/78bc74cb20a20e46a5d3e93f78500625b6ad5f9458513de53cfbc90229c36356
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1095621 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/80149de08d4645b724dbf5d447c016dc538fd5e7f2590aad9ab2b3512f8b3256 (fee 950059 stroops, paid by the facilitator)
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/32146b12649c92709dcc64a4a69b933fe477f8002d60b4a6a226c830fd8abee6 (fee 94831 stroops, paid by the facilitator)
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/113430fd083942fa83cc2da177c2fb20c6fab0c050985e915faa32096f3c51cd (fee 94869 stroops, paid by the facilitator)
+
+Everything as expected. Wrote .policypass/demo-run.json (npm run demo -- --record refreshes the committed demo-run.json).
+
+step                          result  detail
+----------------------------  ------  ------
+typecheck                     PASS    0 s
+npm test (offline)            PASS    4 s
+cargo test (contracts)        PASS    28 s
+npm run demo (live, testnet)  PASS    47 s
+
+PASS
+npm run verify  79.43s user 16.57s system 120% cpu 1:19.81 total

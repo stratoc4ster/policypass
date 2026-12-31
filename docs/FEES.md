@@ -54,8 +54,9 @@ Raising `MAX_FEE_STROOPS` alone is not enough: with the default share of 0.5, a 
 500,000 stroops, which still refuses the spending-limit and multisig first payments (782,183 and 775,565). With the
 share at 1 the facilitator agrees to pay up to the whole payment's value in fees, and it does pay most of it: the
 spending-limit wallet's first 0.1 XLM payment cost it 782,183 stroops in the matrix and 819,922 in the demo on Dec 30,
-78% and 82% of the 1,000,000-stroop payment, and 929,143 (93%) on Dec 31
-([`demo-run-2026-12-31.json`](evidence/demo-run-2026-12-31.json)). An operator who doesn't want that leaves the defaults, and the account owner pays
+78% and 82% of the 1,000,000-stroop payment, and 929,143 to 950,059 (93–95%) in Dec 31 runs
+([`demo-run-2026-12-31.json`](evidence/demo-run-2026-12-31.json),
+[`verify-cold-2026-12-31.log`](evidence/verify-cold-2026-12-31.log)). An operator who doesn't want that leaves the defaults, and the account owner pays
 the first write some other way.
 
 ## Testnet fees moved on Dec 31

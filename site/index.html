@@ -50,7 +50,7 @@
   <div class="tag">PolicyPass · Stellar testnet</div>
   <h1>AI agents pay on their own. Safe shouldn't mean stuck.</h1>
   <p class="lede">The safe move is to give your agent a wallet with a daily limit. But on Stellar, the standard payment service that sellers use to accept those payments (the x402 <em>facilitator</em>) refuses wallets with limits. It's like a card terminal that declines every card with a spending cap. So today you choose: no limit, or an agent that can't pay.</p>
-  <p class="lede"><strong>PolicyPass is a payment service that accepts wallets with limits.</strong> Sellers point their server at it instead.</p>
+  <p class="lede"><strong>PolicyPass is a payment service that accepts wallets with limits:</strong> Stellar smart wallets (OpenZeppelin stellar-accounts). Sellers point their server at it instead.</p>
   <ul>
     <li><strong>The limit lives in the wallet,</strong> so even a hijacked agent can't spend past it. For one purchase over the limit, the owner can approve with a passkey.</li>
     <li><strong>Tampered payments are still refused:</strong> five kinds, refused 5 of 5.</li>
@@ -91,7 +91,7 @@
 </table></div>
 <ul class="small">
   <li><strong>Stock <code>@x402/stellar</code> 2.35.0</strong> pays a plain smart account's ongoing payments, but refuses each tested smart wallet's first payment (fixed 50,000-stroop fee ceiling) and every payment through a policy.</li>
-  <li><strong>PolicyPass, default fee policy: 1/6 first payments</strong> (the classic account). It refuses each tested smart wallet's first payment on fee, by design: it pays every fee, and a new rule's first payment costs about 10 to 53 times more than the next. With setup sponsored (fee bound 1,000,000 stroops, fee share 1, a higher daily budget) it pays all six; with the default policy it pays every next payment. It refuses all five tampered payments in every run.</li>
+  <li><strong>PolicyPass, default fee policy: 1/6 first payments</strong> (the classic account). It refuses each tested smart wallet's first payment on fee, by design: it pays every fee, and a new rule's first payment costs about 10 to 53 times more than the next. With setup sponsored (fee bound 2,000,000 stroops in the code; this Dec 30 run used 1,000,000; a higher fee share and daily budget) it pays all six; with the default policy it pays every next payment. It refuses all five tampered payments in every run.</li>
   <li><strong>Safety rows:</strong> with default bounds the malicious policies are refused on fee, as by the stock facilitator. Once fees are sponsored, the event rule is the backstop: the policy emitting its own transfer is refused as <code>value_event_from_other_contract</code>.</li>
   <li><strong>* CAP-85:</strong> the account's code is an external reference owned by another contract. The unmodified x402 client can't build its payment yet (an RPC simulation bug fixed in the Soroban host on Dec 15, not yet released), so the probe signs the auth entry before simulating. The facilitator side is unchanged.</li>
   <li><strong>Passkey:</strong> in the matrix, a software P-256 key answering the WebAuthn ceremony; in <a href="#approve">the approval demo</a>, a WebAuthn credential from headless Chromium's virtual authenticator. Both are checked on chain by OpenZeppelin's verifier; neither is a hardware authenticator.</li>
@@ -157,7 +157,7 @@ cargo test                               # contract tests: each policy's allow a
 
 <h2>Limits</h2>
 <ul>
-  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in the Dec 30 runs below; on Dec 31 the spending-limit wallet's cost 0.093 XLM, 93% of a 0.1 XLM payment (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run-2026-12-31.json">run</a>). The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
+  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in the Dec 30 runs below; in Dec 31 runs the spending-limit wallet's cost 0.093 to 0.095 XLM, 93–95% of a 0.1 XLM payment (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run-2026-12-31.json">run</a>, <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/verify-cold-2026-12-31.log">run</a>). The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
   <li>The daily budget is counted in memory, per process. Its default, 0.1 XLM of fees per payer a day, covers 10 ongoing spending-limit payments at the Dec 31 fee (0.0093 XLM each).</li>
   <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A patch that makes both rules public options of the stock facilitator, tested against the x402 repo, is in <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream"><code>docs/upstream/</code></a>; it has not been submitted upstream yet.</li>
   <li>Testnet only. Not audited.</li>

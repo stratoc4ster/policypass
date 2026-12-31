@@ -6,7 +6,8 @@ But on Stellar, the standard payment service that sellers use to accept those pa
 refuses wallets with limits. It's like a card terminal that declines every card with a spending cap. So today you
 choose: no limit, or an agent that can't pay.
 
-**PolicyPass is a payment service that accepts wallets with limits.** Sellers point their server at it instead.
+**PolicyPass is a payment service that accepts wallets with limits:** Stellar smart wallets (OpenZeppelin
+stellar-accounts). Sellers point their server at it instead.
 
 - **The limit lives in the wallet,** so even a hijacked agent can't spend past it. For one purchase over the limit,
   the owner can approve with a passkey.
@@ -155,7 +156,7 @@ Every cell of the matrix links its own transaction in [`docs/MATRIX.md`](docs/MA
   trip: the page hands the signed payment straight to verify and settle.
 - **Passkeys:** `demo:approve` uses headless Chromium's virtual authenticator; the matrix uses a software P-256 key
   that answers the WebAuthn `get`. The browser demo uses your own device. No hardware key was tested.
-- **First payments are expensive** (93% of a 0.1 XLM payment on Dec 31), so the default fee policy refuses them;
+- **First payments are expensive** (93–95% of a 0.1 XLM payment in Dec 31 runs), so the default fee policy refuses them;
   sponsoring them is the operator's choice ([setup sponsored](docs/FEES.md#setup-sponsored)).
 - The per-payer daily budget is counted in memory, per process. Only OpenZeppelin `stellar-accounts` 0.8.0 accounts
   were tested. Testnet only. Not audited. The full list: [`docs/LIMITS.md`](docs/LIMITS.md).

@@ -55,7 +55,7 @@ tracked files. Without it, `demo` and `demo:approve` write their run to the git-
 | Tampered payments refused 5/5 by both | `grep -c "tamper.*REFUSE" docs/evidence/probe-stock.txt` and the PolicyPass probe files: 5 each |
 | 1.9 XLM refused alone, paid with the passkey | `docs/evidence/approve-run.json`: `overLimit.refusal`, `withApproval.transaction` = `64d68818…`; open it on `https://stellar.expert/explorer/testnet/tx/<hash>` |
 | 189 unmodified + 9 new x402 tests pass with the patch | `tail docs/upstream/vitest-before.log docs/upstream/vitest-after.log` |
-| First payment costs 93% of 0.1 XLM (Dec 31) | `node -p "require('./docs/evidence/demo-run-2026-12-31.json').policyPass.setupSponsored.feeStroops / 1e6"` |
+| First payment costs 93–95% of 0.1 XLM (Dec 31 runs) | `node -p "require('./docs/evidence/demo-run-2026-12-31.json').policyPass.setupSponsored.feeStroops / 1e6"` (0.93); `grep "fee 9" docs/evidence/verify-cold-2026-12-31.log` (950,059) |
 | Code written during the hackathon | `git log --reverse --format='%h %ad' | head -1`: `2157bfb`, Dec 30, 2026 |
 
 ## What's mocked

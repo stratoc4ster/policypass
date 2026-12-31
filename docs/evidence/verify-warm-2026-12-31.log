@@ -1,0 +1,214 @@
+
+> policypass@0.1.0 verify
+> node scripts/verify.ts
+
+
+=== typecheck: npm run typecheck
+
+> policypass@0.1.0 typecheck
+> tsc
+
+
+=== npm test (offline): npm test
+
+> policypass@0.1.0 test
+> node --test 'test/*.test.ts'
+
+✔ authenticator DER signatures, high or low S, become raw low-S signatures that still verify (6.101333ms)
+✔ the facilitator serves the x402 HTTP interface: GET /supported lists exact on stellar:testnet (26.1685ms)
+✔ a paywall behind it answers 402 with the price, asset and payee (8.19325ms)
+✔ clientSigner signs an auth entry for the smart account through one rule (2.935666ms)
+facilitator: refused policypass_fee_exceeds_payment_share: fee 60000 stroops
+facilitator: refused policypass_payer_daily_fee_budget_exceeded: fee 90000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: fee 300000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: fee 300000 stroops
+facilitator: settlement failed: invalid_exact_stellar_payload_fee_exceeds_maximum
+✔ a payment the stock checks pass but that names no payer is refused (24.391792ms)
+✔ a stock refusal comes back unchanged (0.647458ms)
+✔ an XLM payment whose fee is over half its value is refused (1.693167ms)
+✔ settled fees count against the payer, until its daily budget refuses the next payment (0.751625ms)
+✔ a refused settlement costs the payer nothing (0.5315ms)
+﹣ control: an honest payment from a rule with a spending limit verifies (0.222917ms) # SKIP
+﹣ a payment checked against a higher amount is refused (0.049833ms) # SKIP
+﹣ a payment checked against another payee is refused (0.032084ms) # SKIP
+﹣ a transaction whose amount was changed after signing is refused (0.031042ms) # SKIP
+﹣ a payment whose policy emits a value event of its own is refused (0.038458ms) # SKIP
+✔ no tracked file contains a local path (36.352792ms)
+✔ the plain transfer passes, as with the stock facilitator (0.659459ms)
+✔ a policy event next to the transfer passes: the case the stock facilitator refuses (0.080917ms)
+✔ an event with no symbol topic from another contract passes (0.04475ms)
+✔ a second transfer of the asset is refused (0.035292ms)
+✔ an approve on the asset next to the transfer is refused (0.051458ms)
+✔ any other contract moving value is refused (0.038ms)
+✔ a mint from a policy contract is refused (0.152375ms)
+✔ no transfer is refused (0.077542ms)
+✔ the wrong payee is refused (0.086083ms)
+✔ the wrong payer is refused (0.095708ms)
+✔ the wrong amount is refused (0.090083ms)
+✔ a burn on the asset instead of the transfer is refused (0.061417ms)
+✔ the stock facilitator still routes its event check through the method this one replaces (1.242834ms)
+✔ by default a 76,252-stroop fee on a 0.1 XLM payment passes (0.0835ms)
+✔ by default the first payment of a new rule, 734,331 stroops, is refused (0.028792ms)
+✔ an XLM payment whose fee is over half its value is refused (0.033584ms)
+✔ the share rule does not apply to other assets, whose units are not stroops (0.024917ms)
+✔ a payer over its daily budget is refused (0.035375ms)
+✔ a generous policy lets the first payment through (0.032875ms)
+✔ the scheme passes its fee ceiling to the stock check (0.354708ms)
+✔ a failed settlement says why: the facilitator reason and the network result (0.047ms)
+✔ a submitted transaction that did not succeed is described by its on-chain status (0.042667ms)
+✔ submit: try again later is resubmitted once, visibly, and succeeds (55.589375ms)
+✔ submit: a bad sequence number is resubmitted with a refreshed sequence (3.140583ms)
+✔ submit: not on chain after polling is resubmitted once (2.581166ms)
+✔ submit: a first submission that landed late is kept, not done twice (1.941542ms)
+✔ submit: an RPC error such as -32004 is retried (1.7515ms)
+✔ submit: a real failure is not retried (1.265333ms)
+✔ submit: a simulation (contract) error is not retried (0.773833ms)
+✔ submit: a retry that fails too throws; no third try (1.546625ms)
+✔ fund: a Friendbot 5xx is retried once; an account Friendbot already funded is not funded twice (0.776458ms)
+✔ fund: Friendbot refusing (400) is not retried (0.489833ms)
+✔ transientSetupError: which failures are testnet glitches (0.220417ms)
+✔ npm run site bundles the live demo for the browser (251.989084ms)
+﹣ the live demo runs end to end in Chromium on testnet, desktop and mobile (0.100875ms) # set LIVE=1 (npm run test:site)
+✔ checked against another asset: refused before simulation (6.096583ms)
+✔ checked against another payee: refused (2.024458ms)
+✔ checked against a higher amount: refused (1.438959ms)
+✔ a transaction that does not parse: refused (0.696417ms)
+✔ amount changed after the payer signed: simulation fails, refused (1.484584ms)
+✔ over the default 200,000-stroop fee bound: refused (1.297041ms)
+✔ a policy emits its own transfer event: refused even with fees sponsored (0.950542ms)
+✔ a policy approves a spender next to the payment: refused (1.407166ms)
+✔ the asset moves value twice: refused (3.349334ms)
+✔ settle: testnet says try again later; resubmitted once, visibly, and paid (3.014875ms)
+✔ settle: a bad sequence number is resubmitted once with a fresh one (1.601792ms)
+✔ settle: a retry that fails too is reported with both results, no third try (1.239125ms)
+✔ settle: a non-transient submission error is not retried (0.97325ms)
+✔ settle: a policy refusal is never retried and nothing is submitted (0.562042ms)
+✔ the passkey signer answers a WebAuthn get the way OpenZeppelin's verifier checks it (6.649166ms)
+✔ the probe summary counts honest payments accepted and tampered ones refused (0.345ms)
+ℹ tests 66
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 3715.131167
+
+=== cargo test (contracts): ~/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src/lib.rs (target/debug/build/account/b34992c0eae14a9d/out/account-b34992c0eae14a9d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/policies.rs (target/debug/build/account/a9af46e27f1d2616/out/policies-a9af46e27f1d2616)
+
+running 6 tests
+test ed25519_rule_needs_the_rule_signer ... ok
+test loud_policy_allows_but_emits_a_transfer_event_from_itself ... ok
+test spending_limit_allows_up_to_the_limit_then_refuses ... ok
+test simple_threshold_needs_both_signers ... ok
+test over_the_limit_the_owner_cosigns_through_an_approval_rule ... ok
+test heavy_policy_writes_32_kib_per_payment ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/lib.rs (target/debug/build/ed25519-verifier/2e286148bf5fa9c3/out/ed25519_verifier-2e286148bf5fa9c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/fleet/370946616acf645c/out/fleet-370946616acf645c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fleet.rs (target/debug/build/fleet/3c77697fc6354799/out/fleet-3c77697fc6354799)
+
+running 2 tests
+test publish_and_deploy_need_the_admin ... ok
+test deployed_contract_runs_the_published_code ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/build/heavy-policy/469ba14ae421a8a7/out/heavy_policy-469ba14ae421a8a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/loud-policy/2bb867a6fa331c26/out/loud_policy-2bb867a6fa331c26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/simple-threshold/99dbdbc38ad92d4a/out/simple_threshold-99dbdbc38ad92d4a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/spending-limit/6b472f7a672963d9/out/spending_limit-6b472f7a672963d9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/webauthn-verifier/e0358eabda718d6f/out/webauthn_verifier-e0358eabda718d6f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chromium.rs (target/debug/build/webauthn-verifier/63b103beec39652f/out/chromium-63b103beec39652f)
+
+running 2 tests
+test chromium_assertion_for_another_payload_is_refused - should panic ... ok
+test chromium_assertions_verify ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+=== npm run demo (live, testnet): npm run demo
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CDECAJZQXK5VSJ54OMJLNXULDJFXDRWNFUGCRXFFR6XHMZ6ZWUVJGFC5
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/d051d4cda6a0a74d791baba49c4eeb8e45b2c1eede777c734ebc1dac5e2cccc9
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1095621 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1095621 stroops exceeds ceiling 200000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/1733a43f400a6a48a15820a2e8e0fe1d2439a8aaab2400a5ff3733d9639bce99 (fee 950059 stroops, paid by the facilitator)
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/aa3c630583166cd40635667be8bc82d0d89a4b5437e6d76082e57f885279583e (fee 94831 stroops, paid by the facilitator)
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/36e79ea4211611fd3b615c8ec671f569086846ced4ea3f0b2442a9881ec19882 (fee 94869 stroops, paid by the facilitator)
+
+Everything as expected. Wrote .policypass/demo-run.json (npm run demo -- --record refreshes the committed demo-run.json).
+
+step                          result  detail
+----------------------------  ------  ------
+typecheck                     PASS    0 s
+npm test (offline)            PASS    4 s
+cargo test (contracts)        PASS    1 s
+npm run demo (live, testnet)  PASS    46 s
+
+PASS
+npm run verify  5.47s user 2.41s system 15% cpu 50.995 total
