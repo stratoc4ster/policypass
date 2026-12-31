@@ -1,0 +1,58 @@
+{
+ "network": "stellar:testnet",
+ "rpc": "https://soroban-testnet.stellar.org",
+ "at": "2026-12-31T15:54:10.249Z",
+ "account": "CAW54XYKFJHOKARKQXM6ICDWHAH3J7IXJ2KVDQMJ2EZ6DTLTT7QJPCIC",
+ "verifier": "CDXTOMA34L2SUQKD7A7IHO6DHS23LR55H46UKKYJG4YIJNKJUKNAWNZD",
+ "spendingLimit": {
+  "overLimit": {
+   "status": null,
+   "transaction": null,
+   "feeStroops": null,
+   "refusal": "Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)"
+  },
+  "underLimit": {
+   "status": 200,
+   "transaction": "178ffc21984e82d4df0058f7272b97334d676f1c899cd9aa90f2252d753526e6",
+   "feeStroops": 93067,
+   "refusal": null
+  }
+ },
+ "rule": 1,
+ "ruleTx": "cef52bd39a6d5469545b3a6391f48443fafe40b12f7bfb79f8c0f801a1a7b890",
+ "payee": "GAUV57YDWE6Z2KUF3NCYABMB5TCJSXSAK4Y4JOTDD2D46TFE67VT3BZ7",
+ "stock": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+  "payer": "CAW54XYKFJHOKARKQXM6ICDWHAH3J7IXJ2KVDQMJ2EZ6DTLTT7QJPCIC",
+  "invalidMessage": "simulation-derived fee 1071567 stroops exceeds ceiling 50000 stroops"
+ },
+ "stockAnyFee": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_event_not_transfer",
+  "payer": "CAW54XYKFJHOKARKQXM6ICDWHAH3J7IXJ2KVDQMJ2EZ6DTLTT7QJPCIC"
+ },
+ "policyPassDefaultVerify": {
+  "isValid": false,
+  "invalidReason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+  "payer": "CAW54XYKFJHOKARKQXM6ICDWHAH3J7IXJ2KVDQMJ2EZ6DTLTT7QJPCIC",
+  "invalidMessage": "simulation-derived fee 1071567 stroops exceeds ceiling 200000 stroops"
+ },
+ "policyPass": {
+  "refusedByDefault": {
+   "status": 402,
+   "transaction": null,
+   "feeStroops": null
+  },
+  "setupSponsored": {
+   "status": 200,
+   "transaction": "e3267a1f47e9435a9ec3e84677843b2d1986d09ded5d0108b7081132e699d066",
+   "feeStroops": 929143
+  },
+  "defaultPolicy": {
+   "status": 200,
+   "transaction": "febee3990c740d6000d7dce263ab4d26153bf771b6bd5e7d7eb1b88ac71bf86c",
+   "feeStroops": 93029
+  }
+ }
+}

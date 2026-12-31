@@ -1,6 +1,8 @@
 # npm run verify from a fresh clone of bee798e, Dec 31, 2026 ~08:50 CST (live demo section and the summary).
-# The demo's second payment is refused on fee under the then-default 100,000-stroop bound; the first payment
-# simulates at 1,071,567 stroops, over the 1,000,000 bound the setup-sponsored run then used.
+# The spending-limit wallet's first payment simulates at 1,071,567 stroops, over the 1,000,000 bound the
+# setup-sponsored run then used, so the setup-sponsored payment is refused and every later one is still a first
+# payment. The 402 lines print no reason: the paywall printed settle and refusal reasons only from 67662a5 on.
+# The second payment refused on fee under the old 100,000 bound is in fee-bound-100k-2026-12-31.log.
 
 === npm run demo (live, testnet): npm run demo
 

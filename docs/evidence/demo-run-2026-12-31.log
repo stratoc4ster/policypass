@@ -1,0 +1,30 @@
+# npm run demo at the current defaults (200,000 per payment), Dec 31, 2026 09:55 CST. The run's JSON: demo-run-2026-12-31.json.
+
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CAW54XYKFJHOKARKQXM6ICDWHAH3J7IXJ2KVDQMJ2EZ6DTLTT7QJPCIC
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/cef52bd39a6d5469545b3a6391f48443fafe40b12f7bfb79f8c0f801a1a7b890
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071567 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1071567 stroops exceeds ceiling 200000 stroops
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071567 stroops exceeds ceiling 200000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1071567 stroops exceeds ceiling 200000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/e3267a1f47e9435a9ec3e84677843b2d1986d09ded5d0108b7081132e699d066 (fee 929143 stroops, paid by the facilitator)
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/febee3990c740d6000d7dce263ab4d26153bf771b6bd5e7d7eb1b88ac71bf86c (fee 93029 stroops, paid by the facilitator)
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/178ffc21984e82d4df0058f7272b97334d676f1c899cd9aa90f2252d753526e6 (fee 93067 stroops, paid by the facilitator)
+
+Everything as expected. Wrote .policypass/demo-run.json (npm run demo -- --record refreshes the committed demo-run.json).

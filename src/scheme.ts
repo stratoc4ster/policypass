@@ -60,7 +60,7 @@ export interface FeePolicy {
 /**
  * Defaults: a payment's fee stays under 0.02 XLM and half its value, and a payer under 0.1 XLM of fees a day. The
  * per-payment bound was 0.01 XLM until Dec 31, 2026, when a spending-limit wallet's ongoing payment on testnet began to
- * simulate above it (docs/evidence/fee-drift-2026-12-31.log).
+ * simulate above it, at 109,995 stroops (docs/evidence/fee-bound-100k-2026-12-31.log).
  */
 export const DEFAULT_FEE_POLICY: FeePolicy = { maxFeeStroops: 200_000, xlmFeeShare: 0.5, dailyPayerBudgetStroops: 1_000_000 };
 
@@ -140,14 +140,21 @@ export class PolicyAwareScheme extends ExactStellarScheme {
   /** The stock verification, then the fee policy on the simulated fee. Both verify and settle run through it. */
   async verifyWithFee(payload: Payload, requirements: Requirements): Promise<Verified & { fee?: number }> {
     const result = await stockVerify.call(this, payload, requirements);
+    if (result.response.invalidReason?.includes('fee')) return this.feeRefused(result);
     if (!result.response.isValid || !result.simResponse) return result;
     const fee = Number(result.simResponse.minResourceFee) + this.inclusionFee;
     const payer = result.response.payer;
     // Every payer has its own daily budget, so a payment without one can't be counted: refuse it.
     if (!payer) return { response: { isValid: false, invalidReason: 'policypass_missing_payer' } };
     const reason = feeRefusal(fee, requirements.asset, BigInt(requirements.amount), this.feeSpentToday(payer), this.feePolicy);
-    if (reason) return { response: { isValid: false, invalidReason: reason, invalidMessage: `fee ${fee} stroops`, payer } };
+    if (reason) return this.feeRefused({ response: { isValid: false, invalidReason: reason, invalidMessage: `fee ${fee} stroops`, payer } });
     return { ...result, fee };
+  }
+
+  /** An x402 402 response carries only the reason; the fee a payment was refused at goes to the log. */
+  private feeRefused<T extends Verified>(result: T) {
+    this.log(`facilitator: refused ${result.response.invalidReason}: ${result.response.invalidMessage}`);
+    return result;
   }
 
   /** One settlement the stock way, its fee counted against the payer, its failure described. */

@@ -1,0 +1,34 @@
+# npm run demo with the per-payment default set back to its old 100,000 stroops, Dec 31, 2026 09:53 CST (code at 65c8aa5
+# plus the fee-refusal log line of the next commit). Reproduce: sed -i.bak 's/maxFeeStroops: 200_000/maxFeeStroops: 100_000/' src/scheme.ts && npm run demo
+# The spending-limit wallet's second payment simulates at 109,995 stroops and is refused on fee; with the default
+# then at 100,000 its later payments are refused too (so the run ends 'Unexpected result'). The same code at the
+# 200,000 default passed a minute later: demo-run-2026-12-31.log.
+
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CAS2BK2JPDJWW2DGWRXON5RUST4EHMB7YC54BXRF2TINLYDAXRF3PE4J
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/a9e68e10abbecbc5fe0865ec04a870321a4e23a4f3aa1106d151661ce0add66c
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071120 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1071120 stroops exceeds ceiling 100000 stroops
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071120 stroops exceeds ceiling 100000 stroops
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1071120 stroops exceeds ceiling 100000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/021f4246d93e9347a8d0da5daa3afc84b64a8b7df1c6b61b5cf39fcd2aefada4 (fee 928756 stroops, paid by the facilitator)
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 109995 stroops exceeds ceiling 100000 stroops
+PolicyPass, default fee policy, second payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 109995 stroops exceeds ceiling 100000 stroops
+PolicyPass, default fee policy, /report-1.9: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 109995 stroops exceeds ceiling 100000 stroops
+PolicyPass, default fee policy, /report-1.7: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+
+Unexpected result: see above.

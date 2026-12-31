@@ -244,10 +244,13 @@ the fee of one payment:
 
 | Run | `MAX_FEE_STROOPS` | `XLM_FEE_SHARE` | `DAILY_PAYER_BUDGET_STROOPS` |
 |---|---|---|---|
-| defaults | 200,000 (100,000 in the recorded runs) | 0.5 | 1,000,000 |
-| matrix column 4 (`src/matrix.ts:41`) | 2,000,000 (1,000,000 in the recorded run) | 2 (1) | 10,000,000 (5,000,000) |
-| `npm run demo` (`src/demo.ts:55`) | 2,000,000 (1,000,000 in the recorded run) | 2 (1) | 4,000,000 (2,000,000) |
-| `npm run demo:approve` (`src/demo-approve.ts:36`) | 2,000,000 (1,000,000 in the recorded run) | 1 | 5,000,000 |
+| defaults | 200,000 | 0.5 | 1,000,000 |
+| matrix column 4 (`src/matrix.ts:41`) | 2,000,000 | 2 | 10,000,000 |
+| `npm run demo` (`src/demo.ts:55`) | 2,000,000 | 2 | 4,000,000 |
+| `npm run demo:approve` (`src/demo-approve.ts:36`) | 2,000,000 | 1 | 5,000,000 |
+
+The matrix and demo runs recorded on Dec 30 used half the per-payment bounds (100,000 and 1,000,000), and the matrix
+and `npm run demo` also half the share and the daily budget; see [why they changed](#testnet-fees-moved-on-dec-31).
 
 Raising `MAX_FEE_STROOPS` alone is not enough: with the default share of 0.5, a 0.1 XLM payment's fee is capped at
 500,000 stroops, which still refuses the spending-limit and multisig first payments (782,183 and 775,565). With the
@@ -258,12 +261,14 @@ the first write some other way.
 
 ### Testnet fees moved on Dec 31
 
-On Dec 31, 2026 (about 08:50 CST) a run of `npm run verify` from a fresh clone failed: the spending-limit wallet's
-first payment now simulated at 1,071,567 stroops, over the demos' 1,000,000 bound, and its next payment over the
-100,000-stroop default ([`fee-drift-2026-12-31.log`](docs/evidence/fee-drift-2026-12-31.log)). The same code passed
-the night before. So the default per-payment bound is now 200,000 stroops and the setup-sponsored runs allow 2,000,000
-(with a fee share of 2 where the payment is 0.1 XLM, so the facilitator may pay up to twice its value for that first
-payment). The matrix and demo runs recorded above were made with the old bounds, which the table shows in brackets.
+On Dec 31, 2026 (about 08:50 CST) `npm run verify` from a fresh clone failed: the spending-limit wallet's first
+payment now simulated at 1,071,567 stroops, over the 1,000,000 bound the demos then used
+([`fee-drift-2026-12-31.log`](docs/evidence/fee-drift-2026-12-31.log)). The same code passed the night before. Its
+next payment also outgrew the 100,000 default: with the default set back to 100,000, it simulates at 109,995 stroops
+and is refused on fee ([`fee-bound-100k-2026-12-31.log`](docs/evidence/fee-bound-100k-2026-12-31.log), 09:53 CST).
+So the default per-payment bound is now 200,000 stroops and the setup-sponsored runs allow 2,000,000; at those bounds
+the same run passed at 09:55 CST, with the first payment at 929,143 stroops and the next at 93,029
+([`demo-run-2026-12-31.log`](docs/evidence/demo-run-2026-12-31.log)).
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 

@@ -11,9 +11,10 @@ const [payer, policy] = [c(), c()];
 const payTo = Keypair.random().publicKey();
 const AMOUNT = 1_000_000n;
 
+const logged: string[] = [];
 const scheme = (maxFeeStroops?: number) =>
   new PolicyAwareScheme([{ address: Keypair.random().publicKey(), signTransaction: async () => ({ signedTxXdr: '' }) } as never],
-    maxFeeStroops ? { feePolicy: { maxFeeStroops } } : {});
+    { ...(maxFeeStroops ? { feePolicy: { maxFeeStroops } } : {}), log: (l) => logged.push(l) });
 
 const payment = (o: { asset?: string; to?: string; amount?: bigint } = {}) => {
   const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '1'), { fee: '100', networkPassphrase: Networks.TESTNET })
@@ -63,6 +64,8 @@ test('amount changed after the payer signed: simulation fails, refused', async (
 test('over the default 200,000-stroop fee bound: refused', async () => {
   simulate({ minResourceFee: '734331', transactionData: {}, events: [theTransfer()] });
   assert.equal(await verify(scheme()), 'invalid_exact_stellar_payload_fee_exceeds_maximum');
+  // The 402 carries only the reason, so the facilitator logs the fee it refused.
+  assert.match(logged.at(-1) ?? '', /facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 734431 stroops exceeds ceiling 200000 stroops/);
 });
 test('a policy emits its own transfer event: refused even with fees sponsored', async () => {
   simulate({ minResourceFee: '500000', transactionData: {}, events: [theTransfer(), event(policy, 'transfer', addr(payer), addr(payer))] });
