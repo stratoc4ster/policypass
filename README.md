@@ -30,6 +30,10 @@ refuses tampered payments.
 - **The limit still holds** (`npm run demo`, [below](#the-x402-http-flow-end-to-end-npm-run-demo)): an agent pays an
   x402 paywall from a wallet with a 2 XLM daily `spending_limit`, and the wallet refuses a 1.9 XLM purchase that would
   break the limit while paying a 1.7 XLM one.
+- **Over the limit, the owner approves** (`npm run demo:approve`, [below](#over-the-limit-the-owner-approves-npm-run-demoapprove)):
+  the agent pays 0.5 XLM alone, is refused 1.9 XLM, and the same 1.9 XLM purchase is paid once the owner co-signs with
+  a passkey: a real WebAuthn assertion from headless Chromium's virtual authenticator, checked on chain by
+  OpenZeppelin's webauthn verifier.
 - **Tests:** `npm test` (offline: the event rule, the fee policy, every refusal path) and `cargo test` (each policy's
   allow and deny path through the smart account's real `__check_auth`) run in CI. `npm test` also lists 5 live tests
   as skipped: they need testnet, and run with `npm run test:live` (about 2 minutes, Friendbot keys).
@@ -76,8 +80,10 @@ fee policy, next payments. Every first payment is a true first: nothing was paid
   `HostError: Error(Context, InternalError)` in recording-mode auth, a host bug fixed in rs-soroban-env on Dec 15, 2026
   ([#1783](https://github.com/stellar/rs-soroban-env/pull/1783)) and not yet in a release. The probe signs the auth
   entry before simulating (`presignedPayload` in `src/probe.ts`), which works today.
-- **Passkey.** A P-256 key in software answers the WebAuthn `get` ceremony (`passkeySigner` in `src/wallets.ts`),
-  checked on chain by OpenZeppelin's webauthn verifier; no hardware authenticator was used.
+- **Passkey.** In the matrix, a P-256 key in software answers the WebAuthn `get` ceremony (`passkeySigner` in
+  `src/wallets.ts`), checked on chain by OpenZeppelin's webauthn verifier. `npm run demo:approve` uses a real WebAuthn
+  credential instead, from headless Chromium's virtual authenticator ([below](#over-the-limit-the-owner-approves-npm-run-demoapprove)).
+  No hardware authenticator was used.
 
 Logs and full probe outputs: [`docs/evidence/`](docs/evidence/).
 
@@ -92,6 +98,8 @@ npm test                                       # offline, ~2 s: event rule, fee 
                                                #   (5 live tests show as skipped; npm run test:live runs them on testnet)
 npm run demo                                   # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
                                                #   (writes .policypass/demo-run.json; --record refreshes the committed one)
+npm run demo:approve                           # ~3 min: over the limit, the owner approves with a passkey (needs Chromium:
+                                               #   npx playwright-core install chromium-headless-shell, once)
 npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
 
 # Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
@@ -187,6 +195,34 @@ The account holds 4.8 XLM at that moment, so the balance is not what stops the 1
 shows the line is the limit. The run is in [`demo-run.json`](demo-run.json), and its console output in
 [`docs/evidence/demo-run.log`](docs/evidence/demo-run.log).
 
+## Over the limit, the owner approves (`npm run demo:approve`)
+
+One command, about 3 minutes on testnet (plus a one-time `npx playwright-core install chromium-headless-shell`). An
+OpenZeppelin smart account ([`CBNBJT6Y…`](https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI)) has two rules
+on XLM, both OpenZeppelin's stock code:
+
+- rule 1, the agent's key alone, with `spending_limit` 2 XLM a day ([tx](https://stellar.expert/explorer/testnet/tx/59bfc884abeabc2778b419855a398f096d1f84c62092ae7156e4079c67358af8));
+- rule 2, the agent's key and the owner's passkey, no policy, so both must sign ([tx](https://stellar.expert/explorer/testnet/tx/63a71cf16b86647bb3c529b505cb7b261456cd9edf945350159b028491da7e6c)).
+
+The owner's passkey is registered and used through the browser's own `navigator.credentials.create` and `.get` in
+headless Chromium with a virtual WebAuthn authenticator (`src/browser-passkey.ts`). The browser builds
+`authenticatorData` and `clientDataJSON` and the authenticator signs them; OpenZeppelin's webauthn verifier checks the
+assertion on chain. Every payment goes through the unmodified x402 client and middleware and the PolicyPass
+facilitator, with the fee bound raised to 1,000,000 stroops because each rule's first payment pays rent on its state.
+
+| Step | Result |
+|---|---|
+| agent alone, 0.5 XLM | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/a7881b6b8b9f598812b6802253a269035522c10b035402afa8986d99cc3a222a); fee 809,469 stroops (the rule's first payment) |
+| agent alone, 1.9 XLM (0.5 + 1.9 is over 2 XLM) | not paid: the account's `spending_limit` refuses to authorize it, so the client can't build the payment |
+| agent + owner passkey, 1.9 XLM | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac); fee 433,529 stroops, through rule 2 |
+
+The approved transaction's auth entry names rule 2 and carries two signatures, the agent's Ed25519 and the
+passkey's WebAuthn assertion. The run is in [`approve-run.json`](docs/evidence/approve-run.json) and
+[`approve-run.log`](docs/evidence/approve-run.log). Tests: `contracts/webauthn-verifier/tests/chromium.rs` verifies two
+recorded Chromium assertions with the verifier contract (one with the extra key Chrome sometimes adds to
+`clientDataJSON`) and refuses one for another payload; `contracts/account/tests/policies.rs` checks the approval rule:
+over the limit the agent alone is refused, and the owner's co-signature lets the same payment through.
+
 `npm run test:live` then sends tampered payments to `/verify` over HTTP. Each is refused: checked against a higher
 amount (`wrong_amount`), against another payee (`wrong_recipient`), a transaction whose amount was changed after
 signing (`simulation_failed`), and a payment whose policy emits a `transfer` event of its own
@@ -210,7 +246,8 @@ submitted upstream yet.
   is an operator decision with a per-payer daily budget as the backstop.
 - The daily budget is counted in memory, per process (see the fee policy above).
 - Only OpenZeppelin `stellar-accounts` smart accounts were tested. CAP-85 accounts need the presigned client path until
-  RPC ships the Dec 15 host fix. The passkey is a software key.
+  RPC ships the Dec 15 host fix. The matrix's passkey is a software key; `demo:approve`'s is a WebAuthn credential
+  from Chromium's virtual authenticator. Neither is a hardware authenticator.
 - Each verified payment that later fails on chain still costs its fee.
 - `npm install` pulls two transitive packages with high-severity advisories at their pinned versions: `axios` (via
   `@stellar/stellar-sdk`) and `ws` (via `viem`, via `@x402/express`). `package.json` overrides them to the patched
