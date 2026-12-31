@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 <x402 checkout>/typescript/packages/mechanisms/stellar
+
+
+ Test Files  10 passed (10)
+      Tests  198 passed (198)
+   Start at  20:54:32
+   Duration  4.47s (transform 813ms, setup 0ms, import 2.50s, tests 4.16s, environment 0ms)
+
