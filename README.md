@@ -47,6 +47,55 @@ evening (Dec 30, 2026, 20:29 CST) had the same outcome and reason in all 55 cell
 ([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)). `npm test` and `cargo test` run in CI. What was and wasn't
 tested is under [Limits](#limits).
 
+## Judge this in 5 minutes
+
+Three commands from a fresh clone (Node 22.18+; no keys, no config; everything on testnet uses throwaway Friendbot
+keys). The excerpts and times are from a fresh `git clone` of `be397af` on Dec 31, 2026, 09:05 CST (macOS, arm64);
+transaction hashes differ on every run.
+
+```bash
+npm ci                 # 4 s
+npm run verify         # 122 s: typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
+npm run demo:approve   # 73 s: over the limit, the owner approves with a passkey (first time only, also run
+                       #   npx playwright-core install chromium-headless-shell; it was already installed here)
+```
+
+`npm run verify` ends with (transaction-link lines left out here and below; cargo test took 49 s of the 122, and without Rust that row says SKIP):
+
+```text
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+
+step                          result  detail
+----------------------------  ------  ------
+typecheck                     PASS    1 s
+npm test (offline)            PASS    4 s
+cargo test (contracts)        PASS    49 s
+npm run demo (live, testnet)  PASS    67 s
+
+PASS
+```
+
+`npm run demo:approve` ends with:
+
+```text
+1. agent alone, 0.5 XLM: HTTP 200 {"resource":"/item-0.5","note":"paid for over x402"}
+2. agent alone, 1.9 XLM (0.5 + 1.9 is over the 2 XLM limit): not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+3. the owner approves the 1.9 XLM purchase with the passkey (a WebAuthn get in Chromium)
+   agent + owner passkey, 1.9 XLM: HTTP 200 {"resource":"/item-1.9","note":"paid for over x402"}
+
+Everything as expected. Wrote .policypass/approve-run.json (--record writes docs/evidence/).
+```
+
+Each paid line is followed by its testnet transaction link. Neither command writes to tracked files.
+
 ## The support matrix, live on Stellar testnet
 
 `npm run matrix` (Dec 30, 2026, 14:56 CST): one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock
