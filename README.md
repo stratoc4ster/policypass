@@ -1,41 +1,82 @@
 # PolicyPass
 
-**AI agents now pay for things on their own. The safe move is to give yours a wallet with a daily limit.**
+**Agents now pay for things on their own. The safe move is to give yours a wallet with a daily limit.**
 
-But on Stellar, the standard payment service that sellers use to accept those payments (the x402 *facilitator*)
-refuses wallets with limits. It's like a card terminal that declines every card with a spending cap. So today you
-choose: no limit, or an agent that can't pay.
+But on Stellar, the standard payment service sellers use to accept those payments (the x402 *facilitator*) refuses
+wallets with limits. It's like a card terminal that declines every card with a spending cap.
 
-**PolicyPass is a payment service that accepts wallets with limits:** Stellar smart wallets (OpenZeppelin
-stellar-accounts). Sellers point their server at it instead.
+**So today you choose: no limit, or an agent that can't pay.**
 
-- **The limit lives in the wallet,** so even a hijacked agent can't spend past it. For one purchase over the limit,
-  the owner can approve with a passkey.
-- **Tampered payments are still refused:** five kinds, refused 5 of 5.
-- **Proof, on testnet:** the standard service paid 0 of 2 wallets with limits or co-signers; PolicyPass paid both
-  ([matrix](docs/MATRIX.md), Dec 30: ongoing payments, default settings; a wallet's very first payment costs more, and
-  PolicyPass pays it only if the operator chooses to sponsor it).
-
-**Safe shouldn't mean stuck. ▶ [Try it in your browser](https://stratoc4ster.github.io/policypass/)** (live once
-GitHub Pages is on): fresh testnet keys, a new wallet with a 2 XLM daily limit, and a passkey you create on your
-device as the owner. About a minute. From a clone: `npm ci && npm run verify`.
-
+**▶ [Try it in your browser](https://stratoc4ster.github.io/policypass/)** (live once GitHub Pages is on) ·
 **▶ [Watch the 64-second video](https://youtu.be/Lft3H7nSoDI)**
+
+## What PolicyPass does
+
+PolicyPass is a payment service that **accepts wallets with limits** (Stellar smart wallets, OpenZeppelin
+stellar-accounts). Sellers point their server at it instead of the standard one.
+
+- **The limit lives in the wallet.** Even a hijacked agent can't spend past it.
+- **The owner can approve one purchase over the limit** with a passkey.
+- **Tampered payments are still refused:** 5 kinds tried, 5 refused.
+
+**Safe shouldn't mean stuck.**
 
 ![Recorded run of npm run demo:approve on Stellar testnet: the agent pays 0.5 XLM alone (HTTP 200), a 1.9 XLM purchase over its 2 XLM daily limit is not paid, then the owner approves with a passkey and the same 1.9 XLM purchase is paid (HTTP 200).](docs/media/demo-approve.gif)
 
-## Who it's for
+## Try it (how to run)
 
-- **Sellers and facilitator operators:** point your server at PolicyPass instead of the standard x402 facilitator, and
-  buyers whose wallets have limits can pay you. A fee policy bounds what you sponsor per payment and per payer per day.
-- **Wallet builders:** add x402 payments to an OpenZeppelin smart wallet; [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md)
-  lists the files to copy and the code for each step.
-- **Agent developers:** give an agent a wallet whose limit is enforced on chain, not by the agent's own code, and it
-  can still pay for x402 APIs.
+**In your browser (about a minute, nothing to install):** [the live demo](https://stratoc4ster.github.io/policypass/).
+Fresh testnet keys, a new wallet with a 2 XLM daily limit, and a passkey you create on your own device as the owner.
+The agent pays 0.5 XLM, a 1.9 XLM purchase is refused, you approve it with your passkey, and it's paid. Every step
+links to the testnet explorer.
 
-## How it works
+**From a clone (Node 22.18+, no keys, no config, no `.env`):** live commands fund throwaway keys with Friendbot.
 
-The refusal, recorded on testnet: a 0.1 XLM payment from a smart wallet with OpenZeppelin's `spending_limit`
+```bash
+git clone https://github.com/stratoc4ster/policypass && cd policypass
+npm ci                 # 3 s
+npm run verify         # 1–2 min: typecheck, tests, the live testnet demo, PASS/FAIL table
+npm run demo:approve   # ~1 min: over the limit, the owner approves with a passkey
+```
+
+`demo:approve` needs `npx playwright-core install chromium-headless-shell` once.
+
+**Every command, and how it should end** (times from Dec 31, 2026 runs on macOS arm64,
+[`timings-2026-12-31.txt`](docs/evidence/timings-2026-12-31.txt)):
+
+| Command | Network | Time | Expected ending |
+|---|---|---|---|
+| `npm run typecheck` | offline | ~1 s | exits 0, no output after the `tsc` line |
+| `npm test` | offline | ~4 s | `ℹ tests 66`, `ℹ pass 60`, `ℹ fail 0`, `ℹ skipped 6` (the 6 are the live tests, run by `test:live` and `test:site`) |
+| `cargo test` | offline | ~1–30 s (30 s cold) | all pass; needs Rust 1.100.1 (`rust-toolchain.toml`) |
+| `npm run verify` | **writes to testnet** | 1–2 min (51–80 s) | a table with `typecheck`, `npm test (offline)`, `cargo test (contracts)` (SKIP without Rust), `npm run demo (live, testnet)`, then `PASS` |
+| `npm run demo` | **writes to testnet** | 44–47 s | `/report-1.9: not paid` (`Error(Auth, InvalidAction)`), `/report-1.7: HTTP 200`, `Everything as expected.` |
+| `npm run demo:approve` | **writes to testnet** | 51–53 s | 0.5 XLM `HTTP 200`; 1.9 XLM `not paid`; agent + owner passkey 1.9 XLM `HTTP 200`; `Everything as expected.` |
+| `npm run matrix` | **writes to testnet** | ~10 min | rewrites `docs/evidence/matrix.json` and `matrix-run.log` (tracked files) |
+| `npm run test:live` | **writes to testnet** | ~2 min | a control payment and 4 tampered ones to `/verify` over HTTP: control accepted, tampered refused |
+| `npm run test:site` | **writes to testnet** | 49–57 s | the browser demo end to end in headless Chromium |
+| `npm run probe -- <url>` | **writes to testnet** | ~4 min | `compatibility: n/6 honest payments accepted · safety: n/5 tampered payments refused` |
+| `npm run site` | offline | seconds | `built site/live.js and site/wasm/` |
+
+- **Testnet can drop a request.** Setup steps and settlements then print `retrying once` with the network's reason;
+  `npm run verify` re-runs a failed live step once and says so. A refusal is never retried. If a live command still
+  fails, re-run it once (Friendbot or the public RPC being down is the usual cause).
+- **Tracked files:** only `npm run matrix` and the `--record` flag (`npm run demo -- --record`,
+  `npm run demo:approve -- --record`) write them. Otherwise runs go to the git-ignored `.policypass/`.
+- **Full output and every option:** [`docs/DEMOS.md`](docs/DEMOS.md).
+
+## Proof (testnet, 0.1 XLM payments)
+
+| Wallet | Standard service | PolicyPass |
+|---|---|---|
+| Plain smart wallet (Ed25519, passkey, CAP-85) | paid 3 of 3 | paid 3 of 3 |
+| Wallet with a limit or a co-signer | **refused 2 of 2** | **paid 2 of 2** |
+| Tampered payment (5 kinds) | refused 5 of 5 | refused 5 of 5 |
+
+**Source:** ongoing payments, default settings, Dec 30, 2026 ([`docs/MATRIX.md`](docs/MATRIX.md)). A wallet's very
+first payment costs more; PolicyPass pays it only if the operator chooses to sponsor it.
+
+**The refusal it fixes**, recorded on testnet from a wallet with OpenZeppelin's `spending_limit`
 ([`demo-run.log`](docs/evidence/demo-run.log)):
 
 ```text
@@ -43,19 +84,41 @@ Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee
   ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
 ```
 
-In the matrix (testnet, Dec 30), wallet by wallet: ongoing payments from wallets with a policy (spending limit, 2-of-2
-multisig) were refused 2 of 2 by stock `@x402/stellar` 2.35.0 and paid 2 of 2 by PolicyPass with default settings;
-both refused the five kinds of tampered payment 5 of 5 ([matrix](docs/MATRIX.md)). `policypass probe <url>` runs the
-same checks against any facilitator. PolicyPass is a fix anyone can adopt, not a fork: run the facilitator as is, or
-apply the [patch](docs/upstream/) to `@x402/stellar`; it passes x402's own 189 unmodified tests plus 9 new ones.
+**Where the evidence lives:**
 
-1. The agent's smart wallet (OpenZeppelin `stellar-accounts` 0.8.0) signs the x402 payment through a rule: the agent's
-   key alone under a `spending_limit`, or the agent plus the owner's passkey for an over-limit purchase.
-2. The wallet's `__check_auth` runs the rule's policy. Over the limit, it refuses, and nothing can be paid.
-3. The policy emits its own event, and the payment simulates above the stock fixed fee ceiling, so the stock
-   facilitator refuses it on both counts: `event_not_transfer` and `fee_exceeds_maximum`.
-4. PolicyPass accepts the policy's own events but still refuses any second token movement, and replaces the fixed
-   ceiling with a fee policy. Every other stock check stays ([details](docs/FEES.md)).
+| Claim | Evidence | Re-run |
+|---|---|---|
+| Stock refuses policy wallets; PolicyPass pays them; both refuse 5/5 tampered payments | [`matrix.json`](docs/evidence/matrix.json), [`matrix-run.log`](docs/evidence/matrix-run.log); a fresh-clone re-run had the same outcome in all 55 cells ([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)) | `npm run matrix` |
+| The spending limit holds through x402 | [`demo-run.json`](demo-run.json), [`demo-run.log`](docs/evidence/demo-run.log), [`demo-rerun.log`](docs/evidence/demo-rerun.log) | `npm run demo` |
+| The owner approves an over-limit purchase with a passkey | [`approve-run.json`](docs/evidence/approve-run.json), [`approve-run.log`](docs/evidence/approve-run.log) | `npm run demo:approve` |
+| Fee bounds, and why they moved on Dec 31 | [`demo-run-2026-12-31.json`](docs/evidence/demo-run-2026-12-31.json), [`fee-drift-2026-12-31.log`](docs/evidence/fee-drift-2026-12-31.log), other `docs/evidence/*-2026-12-31.*` | `npm run verify` |
+| Any facilitator, probed: stock vs PolicyPass | [`probe-*.txt`](docs/evidence/) | `npm run probe -- <url>` |
+| The upstream patch passes x402's own tests (189 unmodified + 9 new) | [`vitest-before.log`](docs/upstream/vitest-before.log), [`vitest-after.log`](docs/upstream/vitest-after.log) | [`docs/upstream/`](docs/upstream/) |
+
+A one-line check for each headline number: [`docs/DEMOS.md`](docs/DEMOS.md#verify-each-headline-number).
+
+## New for Stellar in 2026
+
+- **Spending limits hold through x402:** with a 2 XLM daily limit, the wallet itself refuses 1.9 XLM and pays 1.7 XLM.
+- **Passkey approval over the limit,** checked on chain by OpenZeppelin's WebAuthn verifier.
+- **A probe for any facilitator:** `policypass probe <url>` tests six kinds of wallet and five tampered payments.
+- **An upstreamable fix:** [`docs/upstream/`](docs/upstream/) holds a patch for the standard facilitator (189 existing
+  tests pass, plus 9 new). Not submitted yet.
+
+## Who it's for
+
+- **Sellers and facilitator operators:** point your server at PolicyPass, and buyers whose wallets have limits can pay
+  you. A fee policy bounds what you sponsor per payment and per payer per day.
+- **Wallet builders:** add x402 to an OpenZeppelin smart wallet. [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md) lists
+  the files to copy and the code for each step.
+- **Agent developers:** the limit is enforced on chain, not by the agent's own code, and the agent can still pay.
+
+## How it works
+
+- **The wallet decides.** Its `__check_auth` runs the limit. Over the limit, it refuses, and nothing can be paid.
+- **Why the standard service refuses:** the limit emits its own event and raises the fee above a fixed ceiling.
+- **What PolicyPass changes:** it accepts the policy's own events but still refuses any second token movement, and
+  replaces the fixed ceiling with a fee policy. Every other stock check stays ([`FEES.md`](docs/FEES.md)).
 
 ```mermaid
 sequenceDiagram
@@ -74,54 +137,7 @@ sequenceDiagram
     R-->>A: 200 and the resource
 ```
 
-## How to run: a policy wallet pays, from a fresh clone
-
-Node 22.18+; no keys, no config; everything on testnet uses throwaway Friendbot keys. Times are ranges from
-Dec 31, 2026 runs on macOS arm64 ([`timings-2026-12-31.txt`](docs/evidence/timings-2026-12-31.txt)); transaction hashes
-differ on every run.
-
-```bash
-npm ci                 # 3 s
-npm run verify         # 1–2 min (51–80 s in Dec 31 runs; a cold Rust build is the slow part): typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
-npm run demo:approve   # 51–53 s: over the limit, the owner approves with a passkey (first time only, also run
-                       #   npx playwright-core install chromium-headless-shell; it was already installed here)
-```
-
-`npm run verify` ends with (transaction links left out; without Rust the cargo row says SKIP):
-
-```text
-PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
-PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
-PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
-
-The rule still holds: 0.2 XLM spent today of 2 XLM
-PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
-  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
-PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
-
-step                          result  detail
-----------------------------  ------  ------
-typecheck                     PASS    1 s
-npm test (offline)            PASS    4 s
-cargo test (contracts)        PASS    30 s
-npm run demo (live, testnet)  PASS    44 s
-
-PASS
-```
-
-`npm run demo:approve` ends with:
-
-```text
-1. agent alone, 0.5 XLM: HTTP 200 {"resource":"/item-0.5","note":"paid for over x402"}
-2. agent alone, 1.9 XLM (0.5 + 1.9 is over the 2 XLM limit): not paid, the x402 client could not build the payment
-3. the owner approves the 1.9 XLM purchase with the passkey (a WebAuthn get in Chromium)
-   agent + owner passkey, 1.9 XLM: HTTP 200 {"resource":"/item-1.9","note":"paid for over x402"}
-```
-
-Testnet can drop a request: each setup step and each settlement then runs once more and prints `retrying once` with
-the network's reason, and `npm run verify` re-runs a failed live step once and says so. A refusal is never retried.
-Neither command writes to tracked files. All commands: [`docs/DEMOS.md`](docs/DEMOS.md). For AI assistants:
-[`AGENTS.md`](AGENTS.md).
+Step by step, and the code map: [`docs/DEMOS.md`](docs/DEMOS.md#how-it-works-step-by-step).
 
 ## Contract IDs & transactions
 
@@ -142,31 +158,23 @@ Every run deploys fresh copies of the contracts, so these are from the recorded 
 
 Every cell of the matrix links its own transaction in [`docs/MATRIX.md`](docs/MATRIX.md).
 
-| Claim | Evidence | Re-run |
-|---|---|---|
-| Stock refuses policy wallets; PolicyPass pays them; both refuse 5/5 tampered payments | [`matrix.json`](docs/evidence/matrix.json), [`matrix-run.log`](docs/evidence/matrix-run.log); a fresh-clone re-run had the same outcome in all 55 cells ([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)) | `npm run matrix` |
-| The spending limit holds through x402 | [`demo-run.json`](demo-run.json), [`demo-run.log`](docs/evidence/demo-run.log), [`demo-rerun.log`](docs/evidence/demo-rerun.log) | `npm run demo` |
-| The owner approves an over-limit purchase with a passkey | [`approve-run.json`](docs/evidence/approve-run.json), [`approve-run.log`](docs/evidence/approve-run.log) | `npm run demo:approve` |
-| Fee bounds, and why they moved on Dec 31 | [`demo-run-2026-12-31.json`](docs/evidence/demo-run-2026-12-31.json), [`fee-drift-2026-12-31.log`](docs/evidence/fee-drift-2026-12-31.log) | `npm run verify` |
-| Any facilitator, probed: stock vs PolicyPass | [`probe-*.txt`](docs/evidence/) | `npm run probe -- <url>` |
-| The upstream patch passes x402's own tests (189 unmodified + 9 new) | [`vitest-before.log`](docs/upstream/vitest-before.log), [`vitest-after.log`](docs/upstream/vitest-after.log) | [`docs/upstream/`](docs/upstream/) |
-
 ## What's mocked / limits
 
-- **Nothing in the payment path is mocked.** The live commands deploy OpenZeppelin's contracts on testnet and settle
-  real testnet transactions. `npm test` is offline (66 tests; the 6 live ones are skipped unless `LIVE=1`).
-- **The browser demo** runs the facilitator inside the page with its own throwaway key, and skips the HTTP 402 round
+- **Nothing in the payment path is mocked.** Live commands deploy OpenZeppelin's contracts and settle real testnet
+  transactions. `npm test` is offline (66 tests; the 6 live ones are skipped unless `LIVE=1`).
+- **The browser demo** runs the facilitator inside the page with its own throwaway key. It skips the HTTP 402 round
   trip: the page hands the signed payment straight to verify and settle.
-- **Passkeys:** `demo:approve` uses headless Chromium's virtual authenticator; the matrix uses a software P-256 key
-  that answers the WebAuthn `get`. The browser demo uses your own device. No hardware key was tested.
-- **First payments are expensive** (93–95% of a 0.1 XLM payment in Dec 31 runs), so the default fee policy refuses them;
-  sponsoring them is the operator's choice ([setup sponsored](docs/FEES.md#setup-sponsored)).
-- The per-payer daily budget is counted in memory, per process. Only OpenZeppelin `stellar-accounts` 0.8.0 accounts
-  were tested. Testnet only. Not audited. The full list: [`docs/LIMITS.md`](docs/LIMITS.md).
+- **Passkeys:** `demo:approve` uses headless Chromium's virtual authenticator; the matrix uses a software P-256 key.
+  The browser demo uses your own device. No hardware key was tested.
+- **First payments are expensive** (93–95% of a 0.1 XLM payment in Dec 31 runs), so the default fee policy refuses
+  them. Sponsoring them is the operator's choice ([setup sponsored](docs/FEES.md#setup-sponsored)).
+- **Scope:** the per-payer daily budget is counted in memory, per process. Only OpenZeppelin `stellar-accounts` 0.8.0
+  was tested, with `@x402/stellar` 2.35.0. Testnet only. Not audited. Full list: [`docs/LIMITS.md`](docs/LIMITS.md).
 
 ## Prior work
 
 All code in this repo was written during Stellar Hacks: Full Orbit; the first commit is `2157bfb` (Dec 30, 2026).
+Independent project, not an official Stellar, SDF or x402 product.
 
 - **OpenZeppelin `stellar-accounts` 0.8.0 (MIT):** the smart account, the Ed25519 and WebAuthn verifiers, and the
   `spending_limit` and `simple_threshold` policies in `contracts/` are OpenZeppelin's code, wrapped as deployable
@@ -177,6 +185,11 @@ All code in this repo was written during Stellar Hacks: Full Orbit; the first co
   use the unmodified `@x402/core`, `@x402/express`, `@x402/fetch` and `@x402/stellar` client and server.
 - `@stellar/stellar-sdk` 17.5.0, Express 5. See [NOTICE](NOTICE).
 
-More: [`MATRIX.md`](docs/MATRIX.md) (every cell, the probe kit) · [`FEES.md`](docs/FEES.md) (what changed and why it
-is still safe) · [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md) · [`upstream/`](docs/upstream/) (patch, not
-submitted yet) · [`LIMITS.md`](docs/LIMITS.md).
+## Go deeper
+
+- [`DEMOS.md`](docs/DEMOS.md): every command, full output, the claim checks, the code map
+- [`MATRIX.md`](docs/MATRIX.md): every cell, the probe kit
+- [`FEES.md`](docs/FEES.md): what changed and why it is still safe
+- [`WALLET_BUILDERS.md`](docs/WALLET_BUILDERS.md): add x402 to an OpenZeppelin wallet
+- [`upstream/`](docs/upstream/): the patch, not submitted yet
+- [`LIMITS.md`](docs/LIMITS.md): the full list of limits

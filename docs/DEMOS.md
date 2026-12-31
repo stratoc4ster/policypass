@@ -90,3 +90,73 @@ amount (`wrong_amount`), against another payee (`wrong_recipient`), a transactio
 signing (`simulation_failed`), and a payment whose policy emits a `transfer` event of its own
 (`value_event_from_other_contract`, using a test-only policy in `contracts/loud-policy`). An honest payment from the
 same account verifies.
+
+## Expected output, in full
+
+`npm run verify` ends with (transaction links left out; without Rust the cargo row says SKIP):
+
+```text
+PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
+PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+
+step                          result  detail
+----------------------------  ------  ------
+typecheck                     PASS    1 s
+npm test (offline)            PASS    4 s
+cargo test (contracts)        PASS    30 s
+npm run demo (live, testnet)  PASS    44 s
+
+PASS
+```
+
+`npm run demo:approve` ends with:
+
+```text
+1. agent alone, 0.5 XLM: HTTP 200 {"resource":"/item-0.5","note":"paid for over x402"}
+2. agent alone, 1.9 XLM (0.5 + 1.9 is over the 2 XLM limit): not paid, the x402 client could not build the payment
+3. the owner approves the 1.9 XLM purchase with the passkey (a WebAuthn get in Chromium)
+   agent + owner passkey, 1.9 XLM: HTTP 200 {"resource":"/item-1.9","note":"paid for over x402"}
+```
+
+Times are ranges from Dec 31, 2026 runs on macOS arm64 ([`timings-2026-12-31.txt`](evidence/timings-2026-12-31.txt));
+transaction hashes differ on every run.
+
+## How it works, step by step
+
+1. The agent's smart wallet (OpenZeppelin `stellar-accounts` 0.8.0) signs the x402 payment through a rule: the agent's
+   key alone under a `spending_limit`, or the agent plus the owner's passkey for an over-limit purchase.
+2. The wallet's `__check_auth` runs the rule's policy. Over the limit, it refuses, and nothing can be paid.
+3. The policy emits its own event, and the payment simulates above the stock fixed fee ceiling, so the stock
+   facilitator refuses it on both counts: `event_not_transfer` and `fee_exceeds_maximum`.
+4. PolicyPass accepts the policy's own events but still refuses any second token movement, and replaces the fixed
+   ceiling with a fee policy. Every other stock check stays ([details](FEES.md)).
+
+In the matrix (testnet, Dec 30), wallet by wallet: ongoing payments from wallets with a policy (spending limit, 2-of-2
+multisig) were refused 2 of 2 by stock `@x402/stellar` 2.35.0 and paid 2 of 2 by PolicyPass with default settings;
+both refused the five kinds of tampered payment 5 of 5 ([matrix](MATRIX.md)). PolicyPass is a fix anyone can adopt,
+not a fork: run the facilitator as is, or apply the [patch](upstream/) to `@x402/stellar`; it passes x402's own 189
+unmodified tests plus 9 new ones.
+
+## Verify each headline number
+
+| Claim | Check |
+|---|---|
+| Stock refuses: fee 945,965 vs ceiling 50,000, then `event_not_transfer` | `grep -n "Stock\|no fee ceiling" docs/evidence/demo-run.log`; same values in `demo-run.json` under `stock` and `stockAnyFee` |
+| Wallets with limits or co-signers, ongoing payments: stock paid 0 of 2 (refused 2/2), PolicyPass paid 2/2, default settings | `docs/MATRIX.md`, rows `spending_limit` and `simple_threshold`, columns 2 and 5 |
+| Tampered payments refused 5/5 by both | `grep -c "tamper.*REFUSE" docs/evidence/probe-stock.txt` and the PolicyPass probe files: 5 each |
+| 1.9 XLM refused alone, paid with the passkey | `docs/evidence/approve-run.json`: `overLimit.refusal`, `withApproval.transaction` = `64d68818…`; open it on `https://stellar.expert/explorer/testnet/tx/<hash>` |
+| 189 unmodified + 9 new x402 tests pass with the patch | `tail docs/upstream/vitest-before.log docs/upstream/vitest-after.log` |
+| First payment costs 93–95% of 0.1 XLM (Dec 31 runs) | `node -p "require('./docs/evidence/demo-run-2026-12-31.json').policyPass.setupSponsored.feeStroops / 1e6"` (0.93); `grep "fee 9" docs/evidence/verify-cold-2026-12-31.log` (950,059) |
+| Code written during the hackathon | `git log --reverse --format='%h %ad' \| head -1`: `2157bfb`, Dec 30, 2026 |
+
+## Code map
+
+`src/scheme.ts` (event rule `checkEvents`, fee policy `feeRefusal`, settle retry) · `src/server.ts` (facilitator) ·
+`src/demo.ts`, `src/demo-approve.ts` · `src/cli.ts` (probe) · `src/matrix.ts` · `src/live.ts` (browser demo) ·
+`contracts/` (OpenZeppelin wrappers and test fixtures) · `test/`.
