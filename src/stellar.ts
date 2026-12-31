@@ -36,7 +36,8 @@ export async function submit(source: Keypair, op: xdr.Operation) {
 export const external = (verifier: string, key: Keypair) => vec([sym('External'), addr(verifier), bytes(key.rawPublicKey())]);
 
 /** One signer of an OpenZeppelin smart account: a key checked by a verifier contract, and how it signs a digest. */
-export interface AccountSigner { verifier: string; key: Uint8Array; sign(digest: Uint8Array): xdr.ScVal }
+/** `sign` may be async: a browser passkey answers a WebAuthn ceremony. */
+export interface AccountSigner { verifier: string; key: Uint8Array; sign(digest: Uint8Array): xdr.ScVal | Promise<xdr.ScVal> }
 
 /** The signers that together authorize payments from an OpenZeppelin smart account through one context rule. */
 export interface Wallet { account: string; rule: number; signers: AccountSigner[] }
@@ -62,7 +63,9 @@ export function signForAccount(k: RuleKey | Wallet, entry: xdr.SorobanAuthorizat
   const rules = vec([u32(w.rule)]);
   return authorizeEntry(entry, async (_preimage: unknown, payload: Uint8Array) => {
     const digest = hash(struct({ account: addr(w.account), context_rule_ids: rules, signature_payload: bytes(payload) }).toXDR());
-    const signers = xdr.ScVal.scvMap([...w.signers].sort(bySignerId).map((s) => new xdr.ScMapEntry({ key: signerId(s), val: s.sign(digest) })));
+    const sorted = [...w.signers].sort(bySignerId);
+    const sigs = await Promise.all(sorted.map((s) => s.sign(digest)));
+    const signers = xdr.ScVal.scvMap(sorted.map((s, i) => new xdr.ScMapEntry({ key: signerId(s), val: sigs[i]! })));
     return { signatureScVal: struct({ context_rule_ids: rules, signers }) };
   }, validUntil, NETWORK);
 }

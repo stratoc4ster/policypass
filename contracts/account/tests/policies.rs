@@ -157,3 +157,23 @@ fn heavy_policy_writes_32_kib_per_payment() {
     let stored: Bytes = s.e.as_contract(&policy, || s.e.storage().persistent().get(&1_000u32).unwrap());
     assert_eq!(stored.len(), 32 * 1024);
 }
+
+#[test]
+fn over_the_limit_the_owner_cosigns_through_an_approval_rule() {
+    // The demo's setup (npm run demo:approve): an agent rule with a spending limit, and an approval rule with the agent
+    // and an owner device as signers and no policy, so both must sign. (On testnet the owner device is a passkey; here an
+    // Ed25519 key stands in, and tests/chromium.rs in webauthn-verifier checks real passkey assertions.)
+    let s = setup();
+    let (agent, owner_device) = (key(2), key(4));
+    let policy = s.e.register(spending_limit::SpendingLimit, ());
+    let params = SpendingLimitAccountParams { spending_limit: 100, period_ledgers: 50 };
+    let limited = add_rule(&s, &[signer(&s, &agent)], Some((policy, params.into_val(&s.e))));
+    let approval = add_rule(&s, &[signer(&s, &agent), signer(&s, &owner_device)], None);
+
+    assert_eq!(pay(&s, limited, 25, &[&agent]), Ok(()));
+    assert_eq!(pay(&s, limited, 95, &[&agent]), Err(SpendingLimitError::SpendingLimitExceeded as u32));
+    // The agent alone can't use the approval rule.
+    assert!(pay(&s, approval, 95, &[&agent]).is_err());
+    // With the owner's co-signature the same payment goes through.
+    assert_eq!(pay(&s, approval, 95, &[&agent, &owner_device]), Ok(()));
+}

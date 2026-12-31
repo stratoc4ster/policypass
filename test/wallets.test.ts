@@ -15,7 +15,7 @@ test('the passkey signer answers a WebAuthn get the way OpenZeppelin\'s verifier
   assert.equal(signer.key[0], 4);
   for (let i = 0; i < 20; i++) {
     const digest = sha256(Buffer.from(`payload ${i}`));
-    const decoded = scValToNative(xdr.ScVal.fromXDR(Buffer.from(scValToNative(signer.sign(digest)) as Uint8Array))) as Record<string, Uint8Array>;
+    const decoded = scValToNative(xdr.ScVal.fromXDR(Buffer.from(scValToNative(signer.sign(digest) as xdr.ScVal) as Uint8Array))) as Record<string, Uint8Array>;
     const sig = Object.fromEntries(Object.entries(decoded).map(([k, v]) => [k, Buffer.from(v)]));
     const client = JSON.parse(sig.client_data!.toString());
     assert.equal(client.type, 'webauthn.get');
