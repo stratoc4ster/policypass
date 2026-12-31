@@ -47,7 +47,7 @@ and to PolicyPass, and settled when accepted. A wallet's *first payment* through
 | a policy emits its own transfer event | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `value_event_from_other_contract` | refused: `fee_exceeds_maximum` |
 | a policy writes 32 KiB per payment (fee griefing) | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` | refused: `fee_exceeds_maximum` |
 
-- **Stock `@x402/stellar` 2.35.0** pays a plain smart account's ongoing payments, but refuses every smart wallet's first
+- **Stock `@x402/stellar` 2.35.0** pays a plain smart account's ongoing payments, but refuses each tested smart wallet's first
   payment (over its fixed 50,000-stroop fee ceiling) and every payment through a policy: a spending limit costs
   ~96,000 stroops each time, and the multisig policy emits an event, which it never allows.
 - **PolicyPass, default fee policy (column 3): 1/6 first payments,** only the classic account. It refuses every smart
