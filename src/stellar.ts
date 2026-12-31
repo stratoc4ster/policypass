@@ -16,20 +16,75 @@ export const vec = (v: xdr.ScVal[]) => xdr.ScVal.scvVec(v);
 export const struct = (o: Record<string, xdr.ScVal>) =>
   xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: sym(k), val: o[k]! })));
 
-export async function fund(...keys: Keypair[]) {
-  await Promise.all(keys.map((k) => server.fundAddress(k.publicKey())));
+let retryLog: (line: string) => void = console.log;
+/** Where a setup retry is reported (default: console.log); the browser demo shows each as a step. */
+export const onSetupRetry = (log: (line: string) => void) => { retryLog = log; };
+
+/**
+ * Whether a setup request failed because testnet dropped, delayed or briefly refused it, worth one more try: the same
+ * cases settlement retries (transientSettleFailure in scheme.ts). Try again later, a stale sequence number, not on
+ * chain after polling, an RPC error (JSON-RPC server error such as -32004, timeout, dropped connection), Friendbot's 5xx.
+ * Anything else (a simulation or contract error, another result code, a 4xx) is a real failure.
+ */
+export function transientSetupError(e: unknown) {
+  const { code, message, response } = (e ?? {}) as { code?: unknown; message?: unknown; response?: { status?: number } };
+  if (typeof code === 'number') return code === -32603 || (code <= -32000 && code >= -32099);
+  if (typeof code === 'string' && /^(ECONNRESET|ECONNREFUSED|ECONNABORTED|ETIMEDOUT|EAI_AGAIN|EPIPE|ERR_NETWORK|UND_ERR)/.test(code)) return true;
+  if ((response?.status ?? 0) >= 500) return true;
+  const m = String(message ?? e);
+  return /TRY_AGAIN_LATER|\btxBadSeq\b|\bNOT_FOUND\b/.test(m) || /status code 5\d\d|timeout|timed out|fetch failed|socket hang up|network error/i.test(m);
 }
 
-/** Simulate, sign and submit one operation; waits for the result. */
+const describe = (e: unknown) => {
+  const { code, message } = (e ?? {}) as { code?: unknown; message?: unknown };
+  return typeof code === 'number' ? `RPC error ${code}: ${String(message)}` : String(message ?? e);
+};
+
+/**
+ * Run a setup request; when testnet drops or delays it, run it once more, and say so. `landed` checks first whether
+ * the failed attempt took effect after all (a late transaction, an account Friendbot did fund): then it isn't redone.
+ */
+async function retryOnce<T>(what: string, attempt: () => Promise<T>, landed?: () => Promise<T | undefined>): Promise<T> {
+  try {
+    return await attempt();
+  } catch (e) {
+    if (!transientSetupError(e)) throw e;
+    const already = await landed?.().catch(() => undefined);
+    if (already !== undefined) { retryLog(`setup: ${what}: ${describe(e)}, but it landed after all; not redone`); return already; }
+    retryLog(`setup: ${what}: ${describe(e)}; testnet can drop a request, so retrying once`);
+    const result = await attempt();
+    retryLog(`setup: the retry of ${what} succeeded`);
+    return result;
+  }
+}
+
+export async function fund(...keys: Keypair[]) {
+  await Promise.all(keys.map((k) => retryOnce(`Friendbot funding ${k.publicKey().slice(0, 8)}…`,
+    () => server.fundAddress(k.publicKey()).then(() => true),
+    () => server.getAccount(k.publicKey()).then(() => true))));
+}
+
+/** One RPC read setup depends on (a simulation, a ledger lookup), retried once on a testnet glitch. */
+export const read = <T>(what: string, call: () => Promise<T>) => retryOnce(what, call);
+
+/** Simulate, sign and submit one operation; waits for the result. Retried once, on a fresh sequence, on a testnet glitch. */
 export async function submit(source: Keypair, op: xdr.Operation) {
-  const account = await server.getAccount(source.publicKey());
-  const tx = await server.prepareTransaction(new TransactionBuilder(account, { fee: '1000000', networkPassphrase: NETWORK }).addOperation(op).setTimeout(60).build());
-  tx.sign(source);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status !== 'PENDING') throw new Error(`send ${sent.status}: ${JSON.stringify(sent.errorResult)}`);
-  const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-  if (done.status !== 'SUCCESS') throw new Error(`transaction ${sent.hash} ${done.status}`);
-  return { hash: sent.hash, returnValue: done.returnValue };
+  let hash: string | undefined;
+  return retryOnce('transaction', async () => {
+    const account = await server.getAccount(source.publicKey());
+    const tx = await server.prepareTransaction(new TransactionBuilder(account, { fee: '1000000', networkPassphrase: NETWORK }).addOperation(op).setTimeout(60).build());
+    tx.sign(source);
+    hash = Buffer.from(tx.hash()).toString('hex');
+    const sent = await server.sendTransaction(tx);
+    if (sent.status !== 'PENDING') throw new Error(`send ${sent.status}${sent.errorResult ? ` (${sent.errorResult.result.type}): ${Buffer.from(sent.errorResult.toXDR()).toString('base64')}` : ''}`);
+    const done = await server.pollTransaction(sent.hash, { attempts: 30 });
+    if (done.status !== 'SUCCESS') throw new Error(`transaction ${sent.hash} ${done.status}`);
+    return { hash: sent.hash, returnValue: done.returnValue };
+  }, async () => {
+    if (!hash) return undefined;
+    const t = await server.getTransaction(hash);
+    return t.status === 'SUCCESS' ? { hash, returnValue: t.returnValue } : undefined;
+  });
 }
 
 /** OpenZeppelin smart account signer kinds: a key checked by a verifier contract. */

@@ -12,7 +12,7 @@ import { ExactStellarScheme as StellarClient } from '@x402/stellar/exact/client'
 import { type BrowserPasskey, browserPasskeySigner, derToLowS } from './passkey.ts';
 import { PolicyAwareScheme, settleFailure } from './scheme.ts';
 import { addAgentRule, addRule, clientSigner, contractLink, DAY, deployCode, txLink, UNIT } from './setup.ts';
-import { addr, bytes, ed25519Signer, external, fund, i128, RPC_URL, server, struct, submit, sym, u32, vec, type RuleKey, type Wallet, XLM } from './stellar.ts';
+import { addr, bytes, ed25519Signer, external, fund, i128, onSetupRetry, RPC_URL, server, struct, submit, sym, u32, vec, type RuleKey, type Wallet, XLM } from './stellar.ts';
 
 const network = 'stellar:testnet';
 const $ = (id: string) => document.getElementById(id)!;
@@ -90,6 +90,8 @@ async function feeOf(hash: string) {
 }
 
 async function run() {
+  // A setup request testnet dropped and retried shows up as a step of its own, as a settlement retry does.
+  onSetupRetry((line) => step(line.replace(/&/g, '&amp;').replace(/</g, '&lt;'))('', 'info'));
   const [payer, owner, agent, payee, facilitatorKey] = [Keypair.random(), Keypair.random(), Keypair.random(), Keypair.random(), Keypair.random()];
 
   let done = step('Register the owner\'s passkey with <em>your</em> authenticator');
