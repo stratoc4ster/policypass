@@ -17,7 +17,9 @@
     "probe": "node src/cli.ts probe",
     "matrix": "node src/matrix.ts",
     "demo:approve": "node src/demo-approve.ts",
-    "verify": "node scripts/verify.ts"
+    "verify": "node scripts/verify.ts",
+    "site": "node scripts/build-site.ts",
+    "test:site": "LIVE=1 node --test test/site.test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
@@ -30,6 +32,8 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
     "playwright-core": "1.66.1",
     "typescript": "^7.1.2"
   },

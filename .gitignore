@@ -6,3 +6,6 @@ target/
 HANDOFF.md
 site/demo-run.json
 test_snapshots/
+site/live.js
+site/live.js.map
+site/wasm/

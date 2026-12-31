@@ -3,7 +3,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: [site/**, demo-run.json, .github/workflows/site.yml]
+    paths: [site/**, src/**, wasm/**, scripts/build-site.ts, demo-run.json, package-lock.json, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The live demo: site/live.js (src/live.ts bundled for the browser) and the contracts it deploys, in site/wasm/.
+      - run: npm run site
       - run: cp demo-run.json site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

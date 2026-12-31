@@ -1,6 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { Address, Keypair, Operation, scValToNative, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { Address, hash, Keypair, Operation, scValToNative, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 import { addr, external, i128, NETWORK, type RuleKey, server, signForAccount, submit, sym, u32, vec, type Wallet, XLM } from './stellar.ts';
 
 export const UNIT = 10_000_000n;
@@ -10,11 +8,18 @@ export const contractLink = (c: string) => `https://stellar.expert/explorer/test
 
 /** Upload a contract from wasm/ and deploy a fresh instance of it. */
 export async function deploy(payer: Keypair, name: string, args: xdr.ScVal[] = []) {
-  const code = readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url));
-  await submit(payer, Operation.uploadContractWasm({ wasm: code }));
-  const { returnValue } = await submit(payer, Operation.createCustomContract({
-    address: new Address(payer.publicKey()), wasmHash: createHash('sha256').update(code).digest(), constructorArgs: args,
-  }));
+  // node:fs is loaded only here, so the browser bundle (site/live.ts), which deploys through deployCode, can import this file.
+  const { readFileSync } = await import('node:fs');
+  return deployCode(payer, readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url)), args);
+}
+
+/** Upload `code` unless testnet already holds it live, then deploy a fresh instance of it. */
+export async function deployCode(payer: Keypair, code: Uint8Array, args: xdr.ScVal[] = []) {
+  const wasmHash = hash(Buffer.from(code));
+  const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: wasmHash }));
+  const [{ entries }, { sequence }] = await Promise.all([server.getLedgerEntries(key), server.getLatestLedger()]);
+  if (!entries[0] || (entries[0].liveUntilLedgerSeq ?? 0) < sequence + 100) await submit(payer, Operation.uploadContractWasm({ wasm: Buffer.from(code) }));
+  const { returnValue } = await submit(payer, Operation.createCustomContract({ address: new Address(payer.publicKey()), wasmHash, constructorArgs: args }));
   return Address.fromScVal(returnValue!).toString();
 }
 

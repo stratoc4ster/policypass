@@ -23,7 +23,13 @@ wallets; PolicyPass is a facilitator that accepts them.
   payments to an OpenZeppelin smart wallet.
 - `npm run verify` runs the tests and the live demo and ends with a PASS/FAIL table. The repo also has
   `policypass probe`, which checks any x402 facilitator on Stellar against six kinds of wallet and five tampered
-  payments. Site: <https://stratoc4ster.github.io/policypass/> · Repo: <https://github.com/stratoc4ster/policypass>
+  payments. Repo: <https://github.com/stratoc4ster/policypass>
+- Live demo (after Pages is on): <https://stratoc4ster.github.io/policypass/> runs the `demo:approve` story in your
+  own browser on testnet, with fresh Friendbot keys, a new smart account, and a passkey you create on your device as
+  the owner's approval. The facilitator runs in the page with its own throwaway key, and the page skips the HTTP 402
+  round trip (it hands the signed payment straight to verify and settle). `npm run site` builds it into `site/`;
+  `npm run test:site` runs it end to end in headless Chromium on testnet, at desktop and mobile widths, with a virtual
+  authenticator.
 
 ```mermaid
 sequenceDiagram
@@ -156,6 +162,8 @@ npm run demo                                   # ~65 s: an agent pays an x402 pa
 npm run demo:approve                           # ~75 s: over the limit, the owner approves with a passkey (needs Chromium:
                                                #   npx playwright-core install chromium-headless-shell, once)
 npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
+npm run site                                   # builds the live browser demo into site/ (src/live.ts -> site/live.js)
+npm run test:site                              # ~1 min: that demo end to end in headless Chromium on testnet
 
 # Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
 # account's real __check_auth with a real Ed25519 signature.
