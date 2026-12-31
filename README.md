@@ -167,7 +167,7 @@ a payer make it spend more on fees than the payment is worth. All three bounds a
 
 | Bound | Default | Env |
 |---|---|---|
-| fee of one payment | 100,000 stroops (0.01 XLM) | `MAX_FEE_STROOPS` |
+| fee of one payment | 200,000 stroops (0.02 XLM; 100,000 until Dec 31, [why](#testnet-fees-moved-on-dec-31)) | `MAX_FEE_STROOPS` |
 | fee as a share of an XLM payment | 0.5 (half its value) | `XLM_FEE_SHARE` |
 | fees one payer may cost per UTC day | 1,000,000 stroops (0.1 XLM) | `DAILY_PAYER_BUDGET_STROOPS` |
 
@@ -184,10 +184,10 @@ the fee of one payment:
 
 | Run | `MAX_FEE_STROOPS` | `XLM_FEE_SHARE` | `DAILY_PAYER_BUDGET_STROOPS` |
 |---|---|---|---|
-| defaults | 100,000 | 0.5 | 1,000,000 |
-| matrix column 4 (`src/matrix.ts:41`) | 1,000,000 | 1 | 5,000,000 |
-| `npm run demo` (`src/demo.ts:55`) | 1,000,000 | 1 | 2,000,000 |
-| `npm run demo:approve` (`src/demo-approve.ts:36`) | 1,000,000 | 1 | 5,000,000 |
+| defaults | 200,000 (100,000 in the recorded runs) | 0.5 | 1,000,000 |
+| matrix column 4 (`src/matrix.ts:41`) | 2,000,000 (1,000,000 in the recorded run) | 2 (1) | 10,000,000 (5,000,000) |
+| `npm run demo` (`src/demo.ts:55`) | 2,000,000 (1,000,000 in the recorded run) | 2 (1) | 4,000,000 (2,000,000) |
+| `npm run demo:approve` (`src/demo-approve.ts:36`) | 2,000,000 (1,000,000 in the recorded run) | 1 | 5,000,000 |
 
 Raising `MAX_FEE_STROOPS` alone is not enough: with the default share of 0.5, a 0.1 XLM payment's fee is capped at
 500,000 stroops, which still refuses the spending-limit and multisig first payments (782,183 and 775,565). With the
@@ -195,6 +195,15 @@ share at 1 the facilitator agrees to pay up to the whole payment's value in fees
 spending-limit wallet's first 0.1 XLM payment cost it 782,183 stroops in the matrix and 819,922 in the demo, 78% and
 82% of the 1,000,000-stroop payment. An operator who doesn't want that leaves the defaults, and the account owner pays
 the first write some other way.
+
+### Testnet fees moved on Dec 31
+
+On Dec 31, 2026 (about 08:50 CST) a run of `npm run verify` from a fresh clone failed: the spending-limit wallet's
+first payment now simulated at 1,071,567 stroops, over the demos' 1,000,000 bound, and its next payment over the
+100,000-stroop default ([`fee-drift-2026-12-31.log`](docs/evidence/fee-drift-2026-12-31.log)). The same code passed
+the night before. So the default per-payment bound is now 200,000 stroops and the setup-sponsored runs allow 2,000,000
+(with a fee share of 2 where the payment is 0.1 XLM, so the facilitator may pay up to twice its value for that first
+payment). The matrix and demo runs recorded above were made with the old bounds, which the table shows in brackets.
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 
@@ -207,7 +216,7 @@ unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middlewar
 |---|---|
 | 0.1 XLM, stock `@x402/stellar` 2.35.0 | refused: `fee_exceeds_maximum` (945,965 stroops simulated, ceiling 50,000) |
 | 0.1 XLM, stock, fee ceiling removed | refused: `event_not_transfer` (the policy's event) |
-| 0.1 XLM, PolicyPass, default fee policy, first payment | refused (HTTP 402): the fee is over the 100,000-stroop default |
+| 0.1 XLM, PolicyPass, default fee policy, first payment | refused (HTTP 402): the fee is over the default per-payment bound (100,000 stroops then) |
 | 0.1 XLM, PolicyPass, [setup sponsored](#setup-sponsored) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/d1fa67683a9b92ecd83f33ee89a28bee97647ef8ec336828236b5b66813607f2); fee 819,922 stroops |
 | 0.1 XLM, PolicyPass, default fee policy, second payment | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/8201762cff458373e0083840b6a5745af42ea0a077fdb9e0bbc2f1f2c1cd45b3); fee 83,622 stroops |
 | 1.9 XLM, with 0.2 of the 2 XLM spent today | not paid: the account's `spending_limit` refuses to authorize it, so the client can't build the payment (`Error(Auth, InvalidAction)` in simulation) |

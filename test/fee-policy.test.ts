@@ -44,7 +44,7 @@ test('settled fees count against the payer, until its daily budget refuses the n
   assert.equal((await s.verify({} as never, req())).isValid, true);
 });
 test('a refused settlement costs the payer nothing', async () => {
-  next = ok('A', 200_000);
+  next = ok('A', 300_000); // over the default per-payment bound
   assert.equal((await s.settle({} as never, req())).success, false);
   assert.equal(s.feeSpentToday('A'), 0);
 });

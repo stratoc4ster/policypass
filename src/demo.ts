@@ -52,8 +52,8 @@ run.policyPassDefaultVerify = policyPassDefault;
 const defaults = await paidRoute(facilitatorKey.secret(), payee.publicKey());
 const refused = await paidRequest('\nPolicyPass, default fee policy, first payment', defaults, agentKey);
 // 3. An operator who agrees to sponsor a new rule's setup raises the bounds for it; later payments fit the defaults.
-const generous = await paidRoute(facilitatorKey.secret(), payee.publicKey(), { maxFeeStroops: 1_000_000, xlmFeeShare: 1, dailyPayerBudgetStroops: 2_000_000 });
-const first = await paidRequest('PolicyPass, setup sponsored (fee bound 1,000,000), first payment', generous, agentKey);
+const generous = await paidRoute(facilitatorKey.secret(), payee.publicKey(), { maxFeeStroops: 2_000_000, xlmFeeShare: 2, dailyPayerBudgetStroops: 4_000_000 });
+const first = await paidRequest('PolicyPass, setup sponsored (fee bound 2,000,000), first payment', generous, agentKey);
 const second = await paidRequest('PolicyPass, default fee policy, second payment', defaults, agentKey);
 run.policyPass = { refusedByDefault: refused, setupSponsored: first, defaultPolicy: second };
 

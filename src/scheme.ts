@@ -56,8 +56,12 @@ export interface FeePolicy {
   dailyPayerBudgetStroops: number;
 }
 
-/** Defaults: a payment's fee stays under 0.01 XLM and half its value, and a payer under 0.1 XLM of fees a day. */
-export const DEFAULT_FEE_POLICY: FeePolicy = { maxFeeStroops: 100_000, xlmFeeShare: 0.5, dailyPayerBudgetStroops: 1_000_000 };
+/**
+ * Defaults: a payment's fee stays under 0.02 XLM and half its value, and a payer under 0.1 XLM of fees a day. The
+ * per-payment bound was 0.01 XLM until Dec 31, 2026, when a spending-limit wallet's ongoing payment on testnet began to
+ * simulate above it (docs/evidence/fee-drift-2026-12-31.log).
+ */
+export const DEFAULT_FEE_POLICY: FeePolicy = { maxFeeStroops: 200_000, xlmFeeShare: 0.5, dailyPayerBudgetStroops: 1_000_000 };
 
 /** The native XLM Stellar Asset Contracts, whose amounts are stroops. */
 const XLM_SAC = new Set(['CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC', 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA']);

@@ -1,0 +1,36 @@
+# npm run verify from a fresh clone of bee798e, Dec 31, 2026 ~08:50 CST (live demo section and the summary).
+# The demo's second payment is refused on fee under the then-default 100,000-stroop bound; the first payment
+# simulates at 1,071,567 stroops, over the 1,000,000 bound the setup-sponsored run then used.
+
+=== npm run demo (live, testnet): npm run demo
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CBGJLHRSBGAK6MGJGSPUHOCLSKGBR6TUJQQX72KNVEZ4R3ZLQZNRDGFQ
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/f2614a1db579e543f499eefda21d67bc7ad167c407f860b447bce651bd102fd4
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071567 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 1071567 stroops exceeds ceiling 100000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 
+PolicyPass, setup sponsored (fee bound 1,000,000), first payment: HTTP 402 
+PolicyPass, default fee policy, second payment: HTTP 402 
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: HTTP 402 
+PolicyPass, default fee policy, /report-1.7: HTTP 402 
+
+Unexpected result: see above.
+
+step                          result  detail
+----------------------------  ------  ------
+typecheck                     PASS    1 s
+npm test (offline)            PASS    4 s
+cargo test (contracts)        PASS    35 s
+npm run demo (live, testnet)  FAIL    51 s
+
+FAIL

@@ -60,7 +60,7 @@ test('amount changed after the payer signed: simulation fails, refused', async (
   finally { console.error = quiet; }
   assert.match(logged.join(' '), /Auth, InvalidAction/);
 });
-test('over the default 100,000-stroop fee bound: refused', async () => {
+test('over the default 200,000-stroop fee bound: refused', async () => {
   simulate({ minResourceFee: '734331', transactionData: {}, events: [theTransfer()] });
   assert.equal(await verify(scheme()), 'invalid_exact_stellar_payload_fee_exceeds_maximum');
 });

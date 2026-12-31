@@ -32,9 +32,9 @@ try {
   const approved: Wallet = { account, rule: approval.rule, signers: [ed25519Signer(ed, agent), browserPasskeySigner(webauthn, passkey)] };
   Object.assign(run, { account, passkeyPublicKey: passkey.publicKey.toString('hex'), agentRule: limited.key.rule, agentRuleTx: limited.hash, approvalRule: approval.rule, approvalRuleTx: approval.hash, payee: payee.publicKey() });
 
-  // A new rule's first payment pays rent on its state, so this facilitator sponsors up to 1,000,000 stroops a payment.
-  const shop = await paywall(facilitatorKey.secret(), payee.publicKey(), { '/item-0.5': 5n, '/item-1.9': 19n }, { maxFeeStroops: 1_000_000, xlmFeeShare: 1, dailyPayerBudgetStroops: 5_000_000 });
-  console.log('\nPaywall behind PolicyPass (fee bound 1,000,000 stroops, setup sponsored)');
+  // A new rule's first payment pays rent on its state, so this facilitator sponsors up to 2,000,000 stroops a payment.
+  const shop = await paywall(facilitatorKey.secret(), payee.publicKey(), { '/item-0.5': 5n, '/item-1.9': 19n }, { maxFeeStroops: 2_000_000, xlmFeeShare: 1, dailyPayerBudgetStroops: 5_000_000 });
+  console.log('\nPaywall behind PolicyPass (fee bound 2,000,000 stroops, setup sponsored)');
   const small = await tryPaidRequest('1. agent alone, 0.5 XLM', `${shop}/item-0.5`, limited.key);
   const overLimit = await tryPaidRequest('2. agent alone, 1.9 XLM (0.5 + 1.9 is over the 2 XLM limit)', `${shop}/item-1.9`, limited.key);
   console.log('3. the owner approves the 1.9 XLM purchase with the passkey (a WebAuthn get in Chromium)');

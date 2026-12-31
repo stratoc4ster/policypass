@@ -2,7 +2,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { x402Client } from '@x402/core/client';
-import { decodePaymentResponseHeader } from '@x402/core/http';
+import { decodePaymentRequiredHeader, decodePaymentResponseHeader } from '@x402/core/http';
 import { HTTPFacilitatorClient, x402ResourceServer } from '@x402/core/server';
 import { paymentMiddleware } from '@x402/express';
 import { wrapFetchWithPayment } from '@x402/fetch';
@@ -55,7 +55,10 @@ export async function paidRequest(label: string, url: string, k: RuleKey | Walle
     fee = done.status === 'SUCCESS' ? Number((done.resultXdr as unknown as { feeCharged: bigint }).feeCharged) : null;
   }
   const body = await res.text();
-  console.log(`${label}: HTTP ${res.status} ${res.status === 200 ? body : ''}`);
+  // A refused payment comes back as a new 402 whose PAYMENT-REQUIRED header carries the facilitator's reason.
+  const required = res.status === 402 ? res.headers.get('PAYMENT-REQUIRED') : null;
+  const reason = required ? decodePaymentRequiredHeader(required).error ?? '' : '';
+  console.log(`${label}: HTTP ${res.status} ${res.status === 200 ? body : reason}`);
   if (settled?.transaction) console.log(`  paid from the smart account: ${txLink(settled.transaction)} (fee ${fee} stroops, paid by the facilitator)`);
   return { status: res.status, transaction: settled?.transaction ?? null, feeStroops: fee };
 }

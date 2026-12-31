@@ -35,10 +35,10 @@ console.error = (...a: unknown[]) =>
 const dir = new URL('../docs/evidence/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 // A wallet's first payment through a rule costs several times the later ones (it pays rent to extend its state's TTL),
-// so the matrix runs PolicyPass twice: once with a fee policy that sponsors that setup (0.1 XLM per payment), settling
-// every honest payment, then with the default policy (0.01 XLM per payment) for each wallet's next payment; and the
+// so the matrix runs PolicyPass twice: once with a fee policy that sponsors that setup (0.2 XLM per payment, up to twice a 0.1 XLM payment's value), settling
+// every honest payment, then with the default policy (0.02 XLM per payment) for each wallet's next payment; and the
 // stock facilitator sees those next payments too.
-const matrixPolicy = { maxFeeStroops: 1_000_000, xlmFeeShare: 1, dailyPayerBudgetStroops: 5_000_000 };
+const matrixPolicy = { maxFeeStroops: 2_000_000, xlmFeeShare: 2, dailyPayerBudgetStroops: 10_000_000 };
 const [stockUrl, defaultUrl, policyPassUrl] = [await listen(true), await listen(false), await listen(false, matrixPolicy)];
 const wallets = await setupWallets((s) => console.log(`setup: ${s}`));
 const cap85Executable = await executableKind(wallets.contracts.capAccount!);
@@ -51,9 +51,9 @@ await presignedPayload(wallets.cap85, r); // throws if even the presigned path c
 const results: Record<string, Row[]> = {};
 const runs = [
   ['stock', stockUrl, 'stock @x402/stellar 2.35.0 (default 50,000-stroop fee ceiling)', true],
-  ['policypass-default-first', defaultUrl, 'PolicyPass, default fee policy (100,000 stroops per payment), first payments, verify only', false],
-  ['policypass-setup-sponsored', policyPassUrl, 'PolicyPass, fee policy 1,000,000 stroops per payment (setup sponsored), first payments', true],
-  ['policypass-default-next', defaultUrl, 'PolicyPass, default fee policy (100,000 stroops per payment), next payments', true],
+  ['policypass-default-first', defaultUrl, 'PolicyPass, default fee policy (200,000 stroops per payment), first payments, verify only', false],
+  ['policypass-setup-sponsored', policyPassUrl, 'PolicyPass, fee policy 2,000,000 stroops per payment (setup sponsored), first payments', true],
+  ['policypass-default-next', defaultUrl, 'PolicyPass, default fee policy (200,000 stroops per payment), next payments', true],
   ['stock-next', stockUrl, 'stock @x402/stellar 2.35.0 (default 50,000-stroop fee ceiling), next payments', true],
 ] as const;
 for (const [name, url, label, settle] of runs) {
