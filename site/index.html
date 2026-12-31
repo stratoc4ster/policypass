@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PolicyPass: Stellar smart wallets with spending rules can pay x402</title>
+<title>PolicyPass: agent wallets with spending limits can pay x402 on Stellar</title>
 <meta name="description" content="An x402 facilitator for Stellar that accepts payments from passkey, multisig, spending-limit and CAP-85 smart accounts, and a probe that checks any facilitator. Live on testnet.">
 <style>
   :root { --ink: #16181d; --muted: #5b6270; --line: #e3e5ea; --bg: #fff; --accent: #0b6e4f; --soft: #f5f7f6; }
@@ -48,9 +48,16 @@
 <main>
 <header>
   <div class="tag">PolicyPass · Stellar testnet</div>
-  <h1>Stellar smart wallets with spending rules can pay x402.</h1>
-  <p class="lede">An x402 facilitator for Stellar that accepts payments from passkey, multisig, spending-limit and CAP-85 smart accounts, and <code>policypass probe</code>, which checks any facilitator against them and five tampered payments. Every smart wallet tested is an OpenZeppelin <code>stellar-accounts</code> 0.8.0 smart account.</p>
-  <p>What it adds: an agent pays for HTTP resources over x402 from a smart account whose owner set the rules on chain, and the rules keep holding while it pays. The <code>spending_limit</code> that lets a 0.1 XLM request through still stops a purchase that would break the daily limit (<a href="#demo">demo below</a>). The account's own contract enforces it, not the agent's client or the facilitator.</p>
+  <h1>The safest wallet you can give an agent is the one that can't pay.</h1>
+  <p class="lede">Put a spending limit on a Stellar smart wallet, and the stock x402 facilitator refuses its payments. <strong>PolicyPass is a drop-in x402 facilitator that makes those wallets pay.</strong> It keeps the stock payment checks, the wallet's own contract still enforces the limit, and the owner can approve an over-limit purchase with a passkey.</p>
+  <p class="small">The refusal, recorded on testnet: a 0.1 XLM payment from a smart wallet with OpenZeppelin's <code>spending_limit</code> (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run.log">demo-run.log</a>):</p>
+  <pre><code>Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 945965 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer</code></pre>
+  <ul>
+    <li><strong>Measured against stock.</strong> Ongoing payments from wallets with a policy (spending limit, 2-of-2 multisig): stock <code>@x402/stellar</code> 2.35.0 refused 2 of 2, PolicyPass paid 2 of 2 with default settings. Five kinds of tampered payment: both refused 5 of 5 (<a href="#matrix">matrix below</a>).</li>
+    <li><strong>The limit still holds; the owner's passkey approves one payment past it.</strong> Try it below with your own device.</li>
+    <li><strong>A fix anyone can adopt, not a fork:</strong> run the facilitator as is, or apply the patch to <code>@x402/stellar</code>, which passes x402's own 189 unmodified tests plus 9 new ones.</li>
+  </ul>
 </header>
 
 <section class="live" id="live" aria-labelledby="live-title">
@@ -65,7 +72,7 @@
   <ol id="live-log" aria-live="polite"></ol>
 </section>
 
-<h2>The support matrix, live on testnet</h2>
+<h2 id="matrix">The support matrix, live on testnet</h2>
 <p class="small">Recorded Dec 30, 2026, 14:56 CST with <code>npm run matrix</code>: one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator and to PolicyPass, settled when accepted. Fees in stroops. A wallet's first payment through a new rule pays rent on the rule's state, so first and next payments are shown apart.</p>
 <div class="wide"><table>
   <thead><tr><th>Payment</th><th>Stock, first</th><th>Stock, next</th><th>PolicyPass default, first (verify only)</th><th>PolicyPass, first (setup sponsored)</th><th>PolicyPass default, next</th></tr></thead>
