@@ -1,0 +1,26 @@
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CBEX4CIJROCSGPUZECOXAYVOKF5R3VAD22YU3RQ2LVDRG3D3GGSQTFRL
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/fa0036d98b7f9193bb1f0dd0ceb58338565c88081857a6c020819f885ec97483
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 945965 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 945965 stroops exceeds ceiling 100000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 
+PolicyPass, setup sponsored (fee bound 1,000,000), first payment: HTTP 200 {"forecast":"clear skies over the testnet"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/d1fa67683a9b92ecd83f33ee89a28bee97647ef8ec336828236b5b66813607f2 (fee 819922 stroops, paid by the facilitator)
+PolicyPass, default fee policy, second payment: HTTP 200 {"forecast":"clear skies over the testnet"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/8201762cff458373e0083840b6a5745af42ea0a077fdb9e0bbc2f1f2c1cd45b3 (fee 83622 stroops, paid by the facilitator)
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"report":"a long one"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/93456606970d0a4ca6aada4965a312271752d905ecf72bec1bbde74fc7c8f8f5 (fee 83526 stroops, paid by the facilitator)
+
+Everything as expected. Wrote demo-run.json.

@@ -1,7 +1,8 @@
 /**
  * End to end on testnet: an OpenZeppelin smart account whose agent rule carries OpenZeppelin's stock spending_limit
  * pays for an HTTP resource with the unmodified x402 client, resource server middleware and HTTP facilitator client.
- * The stock facilitator refuses the payment; PolicyPass settles it within its fee policy.
+ * The stock facilitator refuses the payment; PolicyPass settles it within its fee policy. Then the agent tries to buy
+ * more than its rule has left today, and the account's own spending_limit refuses to authorize it.
  */
 import { writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -23,6 +24,7 @@ import { fund, i128, type RuleKey, RPC_URL, server, struct, u32, XLM } from './s
 
 const network = 'stellar:testnet' as const;
 const price = { amount: String(UNIT / 10n), asset: XLM }; // 0.1 XLM
+const xlm = (tenths: bigint) => ({ amount: String((tenths * UNIT) / 10n), asset: XLM });
 
 /** A PolicyPass facilitator and a paid route behind it, both on local ports; returns the route's URL. */
 async function paidRoute(facilitatorSecret: string, payTo: string, feePolicy: Partial<FeePolicy> = {}) {
@@ -35,8 +37,13 @@ async function paidRoute(facilitatorSecret: string, payTo: string, feePolicy: Pa
   const facilitatorUrl = `http://127.0.0.1:${await listen(facilitatorServer(facilitatorSecret, feePolicy))}`;
   const app = express();
   const resources = new x402ResourceServer(new HTTPFacilitatorClient({ url: facilitatorUrl })).register(network, new StellarServer());
-  app.use(paymentMiddleware({ 'GET /forecast': { accepts: { scheme: 'exact', network, payTo, price }, description: 'A paid forecast' } }, resources));
+  app.use(paymentMiddleware({
+    'GET /forecast': { accepts: { scheme: 'exact', network, payTo, price }, description: 'A paid forecast' },
+    'GET /report-1.9': { accepts: { scheme: 'exact', network, payTo, price: xlm(19n) }, description: 'A 1.9 XLM report' },
+    'GET /report-1.7': { accepts: { scheme: 'exact', network, payTo, price: xlm(17n) }, description: 'A 1.7 XLM report' },
+  }, resources));
   app.get('/forecast', (_req, res) => { res.json({ forecast: 'clear skies over the testnet' }); });
+  app.get(['/report-1.9', '/report-1.7'], (_req, res) => { res.json({ report: 'a long one' }); });
   return `http://127.0.0.1:${await listen(app)}/forecast`;
 }
 
@@ -44,7 +51,8 @@ async function paidRoute(facilitatorSecret: string, payTo: string, feePolicy: Pa
 async function paidRequest(label: string, url: string, k: RuleKey) {
   const client = x402Client.fromConfig({
     schemes: [{ network, client: new StellarClient(clientSigner(k), { url: RPC_URL }) }],
-    spendControls: { allowedAssets: [{ network, asset: XLM, maxAmountPerPayment: String(UNIT) }] },
+    // The client's own cap is loose (2 XLM a payment) so that the account's on-chain rule is what decides.
+    spendControls: { allowedAssets: [{ network, asset: XLM, maxAmountPerPayment: String(2n * UNIT) }] },
   });
   const res = await wrapFetchWithPayment(fetch, client)(url);
   const header = res.headers.get('PAYMENT-RESPONSE') ?? res.headers.get('X-PAYMENT-RESPONSE');
@@ -57,7 +65,7 @@ async function paidRequest(label: string, url: string, k: RuleKey) {
   }
   const body = await res.text();
   console.log(`${label}: HTTP ${res.status} ${res.status === 200 ? body : ''}`);
-  if (settled?.transaction) console.log(`  paid 0.1 XLM from the smart account: ${txLink(settled.transaction)} (fee ${fee} stroops, paid by the facilitator)`);
+  if (settled?.transaction) console.log(`  paid from the smart account: ${txLink(settled.transaction)} (fee ${fee} stroops, paid by the facilitator)`);
   return { status: res.status, transaction: settled?.transaction ?? null, feeStroops: fee };
 }
 
@@ -99,7 +107,27 @@ const first = await paidRequest('PolicyPass, setup sponsored (fee bound 1,000,00
 const second = await paidRequest('PolicyPass, default fee policy, second payment', defaults, agentKey);
 run.policyPass = { refusedByDefault: refused, setupSponsored: first, defaultPolicy: second };
 
+// 4. The rule still holds through x402. 0.2 XLM is spent today of the rule's 2 XLM. A 1.9 XLM report would break the
+// limit: the account's spending_limit refuses to authorize it, so the client can't even build the payment. The control:
+// a 1.7 XLM report, from the same agent a moment later, fits under the limit and is paid. The account holds 4.8 XLM,
+// so the balance is not what refuses the first one.
+const buy = async (path: string) => {
+  try {
+    const r = await paidRequest(`PolicyPass, default fee policy, ${path}`, defaults.replace('/forecast', path), agentKey);
+    return { ...r, refusal: r.status === 200 ? null : `HTTP ${r.status}` };
+  } catch (e) {
+    console.log(`PolicyPass, default fee policy, ${path}: not paid, the x402 client could not build the payment`);
+    console.log(`  ${(e as Error).message}`);
+    return { status: null, transaction: null, feeStroops: null, refusal: (e as Error).message };
+  }
+};
+console.log('\nThe rule still holds: 0.2 XLM spent today of 2 XLM');
+const overLimit = await buy('/report-1.9');
+const underLimit = await buy('/report-1.7');
+const limitHeld = overLimit.status === null && underLimit.status === 200;
+run.spendingLimit = { overLimit, underLimit };
+
 writeFileSync(new URL('../demo-run.json', import.meta.url), `${JSON.stringify(run, (_k, v) => (typeof v === 'bigint' ? v.toString() : v), 1)}\n`);
-const ok = !policyPassDefault.isValid && !stock.isValid && !stockAnyFee.isValid && refused.status === 402 && first.status === 200 && second.status === 200;
+const ok = !policyPassDefault.isValid && !stock.isValid && !stockAnyFee.isValid && refused.status === 402 && first.status === 200 && second.status === 200 && limitHeld;
 console.log(ok ? '\nEverything as expected. Wrote demo-run.json.' : '\nUnexpected result: see above.');
 process.exit(ok ? 0 : 1);
