@@ -6,168 +6,331 @@
 <title>PolicyPass: AI agents with a daily-limit wallet can still pay</title>
 <meta name="description" content="AI agents pay for things on their own, and the safe move is a wallet with a daily limit. The standard x402 payment service on Stellar refuses those wallets; PolicyPass accepts them. Try it live on testnet.">
 <style>
-  :root { --ink: #16181d; --muted: #5b6270; --line: #e3e5ea; --bg: #fff; --accent: #0b6e4f; --soft: #f5f7f6; }
+  :root {
+    --ink: #0d0d0d; --muted: #6b6b6b; --faint: #a3a3a3; --line: #e6e6e6; --bg: #fff;
+    --bar: #dcdcd8; --bar-hover: #c4c4bf; --accent: #ff4f00; --ok: #0d0d0d; --bad: #8a8a8a;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --pad: clamp(20px, 4vw, 56px);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
-  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.15rem; margin: 48px 0 8px; }
-  p { margin: 0 0 14px; }
-  .lede { font-size: 1.15rem; color: var(--muted); }
-  a { color: var(--accent); }
-  code, pre { font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
-  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  pre code { background: none; padding: 0; }
-  .wide { overflow-x: auto; width: min(1080px, 96vw); position: relative; left: 50%; transform: translateX(-50%); }
-  .wide table { min-width: 900px; font-size: 0.82rem; }
-  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 0.95rem; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
-  .no { color: #a23b2a; font-weight: 600; }
-  .yes { color: var(--accent); font-weight: 600; }
-  .small { color: var(--muted); font-size: 0.9rem; }
-  ol, ul { padding-left: 22px; margin: 0 0 14px; }
-  li { margin-bottom: 6px; }
-  header .tag { color: var(--accent); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 10px; }
-  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .live { border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 32px 0 0; background: var(--soft); }
-  .live h2 { margin-top: 0; }
-  .live button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; min-height: 44px; }
-  .live button:disabled { opacity: 0.5; cursor: default; }
-  #live-log { margin: 14px 0 0; padding-left: 22px; }
-  #live-log li { margin-bottom: 10px; overflow-wrap: anywhere; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, pre, .mono { font-family: var(--mono); font-size: 0.86em; }
+  p { margin: 0 0 16px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad); }
+  .small { color: var(--muted); font-size: 14px; }
+
+  /* Top bar */
+  .top { display: flex; justify-content: space-between; align-items: center; height: 64px; border-bottom: 1px solid var(--line); }
+  .mark { font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
+  .top nav { display: flex; gap: 28px; font-size: 14px; }
+  .top nav a { text-decoration: none; color: var(--muted); }
+  .top nav a:hover { color: var(--ink); }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+  #texture { margin: 0; height: 168px; overflow: hidden; color: #cfcfcf; font: 11px/12px var(--mono); letter-spacing: 1px; white-space: pre; user-select: none; }
+  .hero .wrap { padding-top: 56px; padding-bottom: 96px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+  .meta span + span::before { content: "·"; margin-right: 10px; color: var(--faint); }
+  h1, h2 { font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; margin: 0 0 24px; }
+  h1 { font-size: clamp(44px, 7vw, 88px); max-width: 18ch; }
+  h2 { font-size: clamp(36px, 5vw, 68px); }
+  h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .lede { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; max-width: 40em; color: #2b2b2b; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--ink); background: none; color: var(--ink);
+    font: 500 15px/1 var(--sans); text-decoration: none; cursor: pointer; border-radius: 0; }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn:disabled { border-color: var(--faint); color: var(--faint); background: none; cursor: default; }
+  .link { font-size: 15px; }
+
+  /* Sections */
+  section { border-bottom: 1px solid var(--line); padding: 96px 0; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px 80px; align-items: start; }
+  .split > :first-child { position: sticky; top: 32px; }
+  .summary { font-size: 20px; line-height: 1.45; letter-spacing: -0.01em; margin-bottom: 20px; }
+  .body { color: #3a3a3a; }
+  ul.plain { list-style: none; padding: 0; margin: 0 0 16px; }
+  ul.plain li { padding: 12px 0; border-top: 1px solid var(--line); }
+  ul.plain li:last-child { border-bottom: 1px solid var(--line); }
+  pre { margin: 0; padding: 20px; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; background: #fafafa; }
+  .quote { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.3; letter-spacing: -0.02em; margin: 0 0 24px; }
+
+  /* Data panels */
+  .panel { position: relative; }
+  .panel-bar { display: flex; justify-content: space-between; align-items: end; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 32px; flex-wrap: wrap; }
+  [role=tablist] { display: flex; gap: 28px; }
+  [role=tab] { font: 500 15px/1 var(--sans); background: none; border: 0; padding: 0 0 14px; margin-bottom: -1px; color: var(--muted); cursor: pointer; border-bottom: 1px solid transparent; }
+  [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+  .toggle { display: flex; margin-bottom: 10px; }
+  .toggle button { font: 13px/1 var(--sans); padding: 7px 12px; background: none; border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+  .toggle button + button { border-left: 0; }
+  .toggle button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); }
+  .toggle button[aria-pressed=true] + button { border-left: 1px solid var(--line); }
+  .toggle button + button[aria-pressed=true] { border-left: 1px solid var(--ink); }
+  .chart { position: relative; display: grid; gap: 14px; }
+  .row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: center; }
+  .label { font-size: 14px; color: #333; line-height: 1.3; }
+  .track { display: flex; width: 100%; align-items: center; gap: 10px; min-width: 0; }
+  .bar { width: calc((100% - 112px) * var(--f)); height: 30px; min-width: 3px; border: 0; padding: 0; background: var(--bar); cursor: pointer; flex: none; }
+  .bar:hover, .bar[aria-expanded=true] { background: var(--bar-hover); }
+  .bar.accent { background: var(--accent); }
+  .value { font: 13px var(--mono); color: var(--ink); white-space: nowrap; }
+  .ref { position: absolute; top: -10px; bottom: -10px; left: 260px; right: 0; pointer-events: none; --x: calc((100% - 112px) * var(--f)); }
+  .ref::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px dashed var(--ink); }
+  .ref span { position: absolute; left: var(--x); bottom: 100%; transform: translateX(-50%); font: 11px var(--mono); color: var(--muted); white-space: nowrap; padding-bottom: 2px; }
+  .axis { margin: 28px 0 0; font-size: 13px; color: var(--muted); }
+  .tip { position: absolute; z-index: 2; width: min(340px, 100%); background: var(--bg); border: 1px solid var(--ink); padding: 16px 18px; font-size: 13px; }
+  .tip p { margin: 0; }
+  .tip-title { font-weight: 600; font-size: 14px; }
+  .tip-sub { color: var(--muted); margin-bottom: 10px !important; }
+  .tip ul { list-style: none; margin: 0 0 10px; padding: 0; }
+  .tip li { padding: 3px 0; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12px; }
+  .tip-hint { color: var(--faint); font-size: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font-weight: 500; color: var(--muted); font-size: 13px; }
+  tbody th { font-weight: 500; }
+  td.bad, td.no { color: var(--bad); }
+  td.num { font-family: var(--mono); font-size: 13px; }
+  td code { font-size: 12px; }
+
+  /* Live demo */
+  .live-panel { border: 1px solid var(--ink); padding: 28px; }
+  .live-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  #live-status { font: 13px var(--mono); color: var(--muted); }
+  #live-approve-box { margin: 24px 0 0; padding: 20px; border: 1px solid var(--accent); }
+  #live-approve-box p { margin-bottom: 14px; }
+  #live-approve { border-color: var(--accent); color: var(--accent); }
+  #live-approve:hover { background: var(--accent); color: var(--bg); }
+  #live-log { list-style: none; counter-reset: step; margin: 24px 0 0; padding: 0; }
+  #live-log:empty { margin: 0; }
+  #live-log li { counter-increment: step; display: grid; grid-template-columns: 2.5em minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+  #live-log li::before { content: counter(step, decimal-leading-zero); font: 12px/1.9 var(--mono); color: var(--faint); grid-row: span 2; }
+  #live-log li:has(.pending)::before, body[data-live] #live-log li:last-child::before { color: var(--accent); }
   #live-log .what { display: block; }
-  #live-log .res { font-size: 0.92rem; font-weight: 400; }
-  #live-log .pending { color: var(--muted); }
-  #live-log .info { color: var(--muted); }
-  #live-approve-box { margin: 12px 0 0; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 8px; background: #fff; }
+  #live-log .res { display: block; font: 12.5px/1.6 var(--mono); color: var(--ink); }
+  #live-log .pending, #live-log .info { color: var(--muted); }
+  #live-log .no { color: var(--bad); }
+  .empty-log { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  #live-log:not(:empty) + .empty-log { display: none; }
+
+  footer { padding: 48px 0 64px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+  @media (max-width: 960px) {
+    section { padding: 64px 0; }
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .split > :first-child { position: static; }
+    .top nav a.opt { display: none; }
+    .hero .wrap { padding-bottom: 64px; }
+  }
+  @media (max-width: 560px) {
+    .top nav { gap: 18px; }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .ref { left: 0; }
+    #texture { height: 120px; }
+    .live-panel { padding: 20px; }
+  }
 </style>
 </head>
 <body>
-<main>
-<header>
-  <div class="tag">PolicyPass · Stellar testnet</div>
-  <h1>AI agents pay on their own. Safe shouldn't mean stuck.</h1>
-  <p class="lede">The safe move is to give your agent a wallet with a daily limit. But on Stellar, the standard payment service that sellers use to accept those payments (the x402 <em>facilitator</em>) refuses wallets with limits. It's like a card terminal that declines every card with a spending cap. So today you choose: no limit, or an agent that can't pay.</p>
-  <p class="lede"><strong>PolicyPass is a payment service that accepts wallets with limits:</strong> Stellar smart wallets (OpenZeppelin stellar-accounts). Sellers point their server at it instead.</p>
-  <ul>
-    <li><strong>The limit lives in the wallet,</strong> so even a hijacked agent can't spend past it. For one purchase over the limit, the owner can approve with a passkey.</li>
-    <li><strong>Tampered payments are still refused:</strong> five kinds, refused 5 of 5.</li>
-    <li><strong>Proof, on testnet:</strong> the standard service paid 0 of 2 wallets with limits or co-signers; PolicyPass paid both (<a href="#matrix">matrix below</a>, Dec 30: ongoing payments, default settings; a wallet's very first payment costs more, and PolicyPass pays it only if the operator chooses to sponsor it).</li>
-  </ul>
-  <p><strong><a href="#live">▶ Try it in your browser</a></strong>, right here: about a minute on testnet, with a passkey you create on your device. Or <a href="https://youtu.be/Lft3H7nSoDI">watch the 64-second video</a>.</p>
+<div class="wrap top">
+  <a class="mark" href="./">PolicyPass</a>
+  <nav aria-label="Sections">
+    <a href="#live">Live demo</a>
+    <a href="#results">Results</a>
+    <a class="opt" href="#fees">Fees</a>
+    <a class="opt" href="https://youtu.be/Lft3H7nSoDI">Video</a>
+    <a href="https://github.com/stratoc4ster/policypass">Source</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <pre id="texture" aria-hidden="true"></pre>
+  <div class="wrap">
+    <p class="meta"><span>Stellar testnet</span><span>x402 facilitator</span><span>Updated Dec 31, 2026</span></p>
+    <h1>Safe shouldn't mean stuck.</h1>
+    <p class="lede">AI agents pay for things on their own, and the safe move is a wallet with a daily limit. The standard payment service on Stellar refuses those wallets. PolicyPass accepts them.</p>
+    <div class="actions">
+      <a class="btn" href="#live">Run the live demo</a>
+      <a class="btn" href="#results">View the results</a>
+      <a class="link" href="https://youtu.be/Lft3H7nSoDI">Watch the 64-second video</a>
+    </div>
+  </div>
 </header>
 
-<section class="live" id="live" aria-labelledby="live-title">
-  <h2 id="live-title">Run it in your browser, live on testnet</h2>
-  <p>This runs the approval demo from this page, with the repo's own code bundled for the browser: fresh throwaway keys funded by Friendbot, OpenZeppelin's contracts deployed for a new smart account, the agent's 2 XLM-a-day rule, and an approval rule whose second signer is <strong>a passkey you create now</strong> with your own device. Then the agent pays 0.5 XLM, is refused 1.9 XLM by the limit, and you approve the 1.9 XLM with your passkey.</p>
-  <p class="small">What runs where: the PolicyPass facilitator runs in this page with its own throwaway testnet key and pays the fees. The browser skips the HTTP 402 round trip: the page builds the payment requirements and hands the signed payment straight to the facilitator's verify and settle. Testnet only; no wallet or real funds involved. About a dozen transactions, under a minute (49–57 s in headless Chromium in Dec 31 runs). The tables further down are recorded runs, not live.</p>
-  <p><button id="live-start" type="button">Run on testnet</button> <span id="live-status" class="small" role="status" aria-live="polite"></span></p>
-  <div id="live-approve-box" hidden>
-    <p><strong>The agent asks you to approve 1.9 XLM.</strong> The account needs your passkey's signature for rule 2. The challenge your device signs is the digest of this exact payment.</p>
-    <button id="live-approve" type="button">Approve 1.9 XLM with your passkey</button>
+<main>
+<section id="problem" aria-labelledby="problem-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>The problem</span></p>
+      <h2 id="problem-title">No limit, or an agent that can't pay.</h2>
+    </div>
+    <div class="body">
+      <p class="quote">The standard service declines wallets with limits, like a card terminal that declines every card with a spending cap.</p>
+      <p>Sellers accept agent payments through an x402 <em>facilitator</em>: the server answers <code>402 Payment Required</code>, the agent signs a payment, and the facilitator checks it and puts it on chain. A Stellar smart wallet (OpenZeppelin <code>stellar-accounts</code>) lets the owner add a rule: this key may pay only up to a daily limit. The stock facilitator refuses that wallet's payment for two reasons: it allows no event but the token transfer, and the limit records each payment with an event of its own; and it sponsors at most 50,000 stroops of fees.</p>
+      <p><strong>PolicyPass is a payment service that accepts wallets with limits.</strong> Sellers point their server at it instead. The limit lives in the wallet, so even a hijacked agent can't spend past it; for one purchase over the limit, the owner can approve with a passkey.</p>
+      <p class="small">The refusal, recorded on testnet Dec 30, 2026: a 0.1 XLM payment from a wallet with OpenZeppelin's <code>spending_limit</code> (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run.log">demo-run.log</a>).</p>
+      <pre><code>Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 945965 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer</code></pre>
+    </div>
   </div>
-  <ol id="live-log" aria-live="polite"></ol>
 </section>
 
-<h2 id="matrix">The support matrix, live on testnet</h2>
-<p class="small">Recorded Dec 30, 2026, 14:56 CST with <code>npm run matrix</code>: one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator and to PolicyPass, settled when accepted. Fees in stroops. A wallet's first payment through a new rule pays rent on the rule's state, so first and next payments are shown apart.</p>
-<div class="wide"><table>
-  <thead><tr><th>Payment</th><th>Stock, first</th><th>Stock, next</th><th>PolicyPass default, first (verify only)</th><th>PolicyPass, first (setup sponsored)</th><th>PolicyPass default, next</th></tr></thead>
-  <tbody>
-<tr><td>classic account (G..., ed25519)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/249434333c2f33609be057ec5d9ba1a1b9877e23873451b64152e61ebe77538a">24943433…</a>, fee 10,415</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/cde596e5153aede7b8152612891552e98568a2fdff3105b220c11706c96621ec">cde596e5…</a>, fee 10,415</td><td class="yes">verified</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/52c4ce2ef501a04a1b3747a5f0d72250c274c6b11d6206712d4aaf626178e1e1">52c4ce2e…</a>, fee 10,415</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/5fb5663964aaa39a79a83c37d0a8d5ea629e3d3cc0d7637b5edd22cec6b1212f">5fb56639…</a>, fee 10,415</td></tr>
-<tr><td>smart account, ed25519 signer</td><td class="no">refused: <code>fee_exceeds_maximum</code> (445,744)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/cb8b5103a74958dd94ccd36bd4cc27d65d9115f7d7de3d4a8ef8db2047b1401f">cb8b5103…</a>, fee 11,118</td><td class="no">refused: <code>fee_exceeds_maximum</code> (445,745)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/648449c1e3fb37954473f4be537e24a83a97d23f076156d9759401c22818d36f">648449c1…</a>, fee 384,649</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/ec6012c87bd689797edf115485d9adce226d5c092784ac8e8039735212930c86">ec6012c8…</a>, fee 11,118</td></tr>
-<tr><td>smart account, ed25519 + spending_limit policy</td><td class="no">refused: <code>fee_exceeds_maximum</code> (902,553)</td><td class="no">refused: <code>fee_exceeds_maximum</code> (95,762)</td><td class="no">refused: <code>fee_exceeds_maximum</code> (902,556)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/8fa2599ef20aaa272d0f944c485285e25218cfae618e4d5b40415d2f1824ac5a">8fa2599e…</a>, fee 782,183</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/ef0b35f4b6eae4663b264b62ba421e05b5eadf25c7dbb9537f91d087b9aecf56">ef0b35f4…</a>, fee 80,586</td></tr>
-<tr><td>smart account, passkey (WebAuthn secp256r1) signer</td><td class="no">refused: <code>fee_exceeds_maximum</code> (476,321)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/598864fb9b22649c389e2f4aa7d44ff480a12d328da91ae5f2109108f806007c">598864fb…</a>, fee 12,675</td><td class="no">refused: <code>fee_exceeds_maximum</code> (476,323)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/83c72ee673be4fa25535d270e848029553f0894b8918893fa6652e647cb9c5ae">83c72ee6…</a>, fee 411,442</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/7724dd21b7392a75c481f7e049ce70e4ecc7ce634cc4b2675694d2a47a900c5f">7724dd21…</a>, fee 12,675</td></tr>
-<tr><td>smart account, 2-of-2 multisig (simple_threshold)</td><td class="no">refused: <code>fee_exceeds_maximum</code> (895,013)</td><td class="no">refused: <code>event_not_transfer</code></td><td class="no">refused: <code>fee_exceeds_maximum</code> (895,017)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/349022b2553af472e1febd3a8e82e2ed028ffa83ad1b0f6fe271c4b12a56d172">349022b2…</a>, fee 775,565</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/54265bd61e70b2a88119221aa27a6a727c3c278fcde4c7757a2ea8e29af39c02">54265bd6…</a>, fee 14,613</td></tr>
-<tr><td>smart account deployed as a CAP-85 external ref *</td><td class="no">refused: <code>fee_exceeds_maximum</code> (411,060)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/276e0a7c3d2d0d220ff1aa0d488341ab0fbc1d9c20c44c3fe7f57c03e7e74b1a">276e0a7c…</a>, fee 11,271</td><td class="no">refused: <code>fee_exceeds_maximum</code> (411,062)</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/e64e988fd450ed015d4683e2ce3e5f8763d0b46edce664b6034a2b5995ca5d65">e64e988f…</a>, fee 354,512</td><td class="yes">paid <a href="https://stellar.expert/explorer/testnet/tx/8f8f22bfbb5b8b8ce97d5281b28226edbe5d0670daa190112c4b9f1d9ad73f8b">8f8f22bf…</a>, fee 11,271</td></tr>
-<tr><td>checked against a higher amount</td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td><td class="yes">refused: <code>wrong_amount</code></td></tr>
-<tr><td>checked against another payee</td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td><td class="yes">refused: <code>wrong_recipient</code></td></tr>
-<tr><td>amount changed after the payer signed</td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td><td class="yes">refused: <code>simulation_failed</code></td></tr>
-<tr><td>a policy emits its own transfer event</td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>value_event_from_other_contract</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td></tr>
-<tr><td>a policy writes 32 KiB per payment (fee griefing)</td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td><td class="yes">refused: <code>fee_exceeds_maximum</code></td></tr>
-  </tbody>
-</table></div>
-<ul class="small">
-  <li><strong>Stock <code>@x402/stellar</code> 2.35.0</strong> pays a plain smart account's ongoing payments, but refuses each tested smart wallet's first payment (fixed 50,000-stroop fee ceiling) and every payment through a policy.</li>
-  <li><strong>PolicyPass, default fee policy: 1/6 first payments</strong> (the classic account). It refuses each tested smart wallet's first payment on fee, by design: it pays every fee, and a new rule's first payment costs about 10 to 53 times more than the next. With setup sponsored (fee bound 2,000,000 stroops in the code; this Dec 30 run used 1,000,000; a higher fee share and daily budget) it pays all six; with the default policy it pays every next payment. It refuses all five tampered payments in every run.</li>
-  <li><strong>Safety rows:</strong> with default bounds the malicious policies are refused on fee, as by the stock facilitator. Once fees are sponsored, the event rule is the backstop: the policy emitting its own transfer is refused as <code>value_event_from_other_contract</code>.</li>
-  <li><strong>* CAP-85:</strong> the account's code is an external reference owned by another contract. The unmodified x402 client can't build its payment yet (an RPC simulation bug fixed in the Soroban host on Dec 15, not yet released), so the probe signs the auth entry before simulating. The facilitator side is unchanged.</li>
-  <li><strong>Passkey:</strong> in the matrix, a software P-256 key answering the WebAuthn ceremony; in <a href="#approve">the approval demo</a>, a WebAuthn credential from headless Chromium's virtual authenticator. Both are checked on chain by OpenZeppelin's verifier; neither is a hardware authenticator.</li>
-</ul>
+<section id="live" aria-labelledby="live-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>Live</span><span>Stellar testnet</span><span>About a minute</span></p>
+      <h2 id="live-title">Run it in your browser.</h2>
+      <p class="summary">An agent pays 0.5 XLM, is refused 1.9 XLM by its 2 XLM daily limit, and you approve the 1.9 XLM with a passkey you create now.</p>
+      <p class="body">This runs the approval demo with the repo's own code bundled for the browser: fresh throwaway keys funded by Friendbot, OpenZeppelin's contracts deployed for a new smart account, the agent's 2 XLM-a-day rule, and an approval rule whose second signer is your passkey.</p>
+      <p class="small">The PolicyPass facilitator runs in this page with its own throwaway testnet key and pays the fees. The browser skips the HTTP 402 round trip: the page builds the payment requirements and hands the signed payment straight to the facilitator's verify and settle. Testnet only; no wallet or real funds involved. About a dozen transactions, 49–57 s in headless Chromium in Dec 31 runs.</p>
+    </div>
+    <div class="live-panel">
+      <div class="live-head">
+        <button id="live-start" class="btn" type="button">Run on testnet</button>
+        <span id="live-status" role="status" aria-live="polite"></span>
+      </div>
+      <div id="live-approve-box" hidden>
+        <p><strong>The agent asks you to approve 1.9 XLM.</strong> The account needs your passkey's signature for rule 2. The challenge your device signs is the digest of this exact payment.</p>
+        <button id="live-approve" class="btn" type="button">Approve 1.9 XLM with your passkey</button>
+      </div>
+      <ol id="live-log" aria-live="polite"></ol>
+      <p class="small empty-log">Each step appears here with a link to the testnet explorer.</p>
+    </div>
+  </div>
+</section>
 
-<h2>The problem</h2>
-<p>The safe way to give an AI agent money on Stellar is a smart account: the owner adds a rule that says this key may only pay with one token, only until a date, and only up to a daily limit. OpenZeppelin's <code>stellar-accounts</code> does exactly that.</p>
-<p>The way agents pay for things on the web is x402: the server answers <code>402 Payment Required</code>, the agent signs a payment, and a <em>facilitator</em> checks it and puts it on chain. The stock Stellar facilitator refuses that account's payment, for two reasons:</p>
-<ol>
-  <li><strong>It allows no event except the token transfer.</strong> The spending-limit policy records every payment it checks with an event of its own, so the payment is refused.</li>
-  <li><strong>It sponsors at most 50,000 stroops of fees.</strong> A payment through a policy also pays rent for the policy's state, and costs more than that.</li>
-</ol>
-<p>So today you choose: no limit, or an agent that can't pay. The refusal, recorded on testnet: a 0.1 XLM payment from a smart wallet with OpenZeppelin's <code>spending_limit</code> (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run.log">demo-run.log</a>):</p>
-<pre><code>Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 945965 stroops exceeds ceiling 50000 stroops
-  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer</code></pre>
+<section id="results" aria-labelledby="results-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>Benchmark</span><span data-matrix-at>Dec 30, 2026, 14:56 CST</span><span>Stellar testnet</span></p>
+      <h2 id="results-title">Who gets paid</h2>
+      <p class="summary">On ongoing payments, the standard service paid 0 of 2 wallets with limits or co-signers. PolicyPass paid both.</p>
+      <p class="body">One set of six wallet kinds, each paying 0.1 XLM, sent over HTTP to the stock <code>@x402/stellar</code> 2.35.0 facilitator and to PolicyPass, settled when accepted. A wallet's first payment through a new rule pays rent on the rule's state, so first and ongoing payments are shown apart. With default settings PolicyPass refuses a smart wallet's first payment on fee, by design; with setup sponsored by the operator it pays all six.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/stratoc4ster/policypass/blob/main/docs/MATRIX.md">Read the matrix</a>
+        <a class="link" href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/matrix.json">matrix.json</a>
+      </div>
+    </div>
+    <div class="panel" id="chart-paid"></div>
+  </div>
+</section>
 
-<h2>What PolicyPass changes</h2>
-<p>It is the stock facilitator with every check kept except two:</p>
-<ul>
-  <li><strong>Events.</strong> The token must emit exactly one event: the expected transfer, from the payer to the payee, for the amount. Other contracts, such as the account's policy, may emit their own events, as long as none of them moves value. A second transfer, an approval or a mint is still refused.</li>
-  <li><strong>Fees.</strong> A fee policy replaces the flat ceiling: at most 0.02 XLM per payment, at most half the value of an XLM payment, and at most 0.1 XLM per payer per day. All three are configurable.</li>
-</ul>
-<p>It speaks the standard facilitator API (<code>/supported</code>, <code>/verify</code>, <code>/settle</code>), so unmodified x402 clients and servers work with it. It is a fix anyone can adopt, not a fork: run the facilitator as is, or apply the <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream">patch</a> to <code>@x402/stellar</code>, which passes x402's own 189 unmodified tests plus 9 new ones.</p>
+<section id="safety" aria-labelledby="safety-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>Benchmark</span><span data-matrix-at>Dec 30, 2026, 14:56 CST</span><span>Same run</span></p>
+      <h2 id="safety-title">Tampered payments</h2>
+      <p class="summary">Five kinds of tampered payment, refused 5 of 5 in every configuration.</p>
+      <p class="body">A payment checked against a higher amount (<code>wrong_amount</code>), against another payee (<code>wrong_recipient</code>), changed after the payer signed (<code>simulation_failed</code>), a policy that emits its own transfer event, and a policy that writes 32 KiB per payment. With default bounds the two malicious policies are refused on fee, as by the stock facilitator. Once fees are sponsored, the event rule is the backstop: the policy's own transfer is refused as <code>value_event_from_other_contract</code>.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/stratoc4ster/policypass/blob/main/src/scheme.ts">Read the checks</a>
+        <a class="link" href="https://github.com/stratoc4ster/policypass/blob/main/docs/MATRIX.md">docs/MATRIX.md</a>
+      </div>
+    </div>
+    <div class="panel" id="chart-safety"></div>
+  </div>
+</section>
 
-<h2 id="demo">The x402 HTTP flow, end to end</h2>
-<p class="small" id="run-meta"><code>npm run demo</code>, one command: a smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys HTTP resources with the unmodified x402 fetch client, behind the unmodified Express middleware. Then it tries to spend past its limit.</p>
-<table>
-  <thead><tr><th>Facilitator</th><th>Result</th></tr></thead>
-  <tbody id="run">
-    <tr><td>Stock <code>@x402/stellar</code></td><td class="no">Refused: fee over 50,000 stroops</td></tr>
-    <tr><td>Stock, fee ceiling removed</td><td class="no">Refused: event is not the transfer</td></tr>
-    <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state (fee over the default bound)</td></tr>
-    <tr><td>PolicyPass, setup sponsored</td><td class="yes">Paid</td></tr>
-    <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid</td></tr>
-    <tr><td>1.9 XLM, with 0.2 of 2 XLM spent today</td><td class="no">Not paid: the account's spending_limit refuses to authorize it</td></tr>
-    <tr><td>1.7 XLM, a moment later (fits the limit)</td><td class="yes">Paid</td></tr>
-  </tbody>
-</table>
-<p class="small">Tampered payments are refused by <code>/verify</code> over HTTP: a higher amount, another payee, a transaction changed after signing, and a policy that emits a transfer event of its own (<code>npm run test:live</code>).</p>
+<section id="fees" aria-labelledby="fees-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>Benchmark</span><span data-matrix-at>Dec 30, 2026, 14:56 CST</span><span>Fees PolicyPass paid</span></p>
+      <h2 id="fees-title">What a payment costs</h2>
+      <p class="summary">A new rule's first payment costs about 10 to 53 times the next one. PolicyPass pays it only if the operator sponsors it.</p>
+      <p class="body">The facilitator pays every fee. A spending-limit wallet's ongoing payment costs more than the standard 50,000-stroop ceiling, so the stock facilitator refused it in this run. In Dec 31 runs, the spending-limit wallet's first payment cost 0.093 to 0.095 XLM, 93–95% of a 0.1 XLM payment (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run-2026-12-31.json">run</a>, <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/verify-cold-2026-12-31.log">run</a>). The default fee policy caps a payment's fee at 0.02 XLM and at half the value of an XLM payment, and a payer's fees at 0.1 XLM a day; all three are configurable.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/stratoc4ster/policypass/blob/main/docs/FEES.md">Read about fees</a>
+        <a class="link" href="https://github.com/stratoc4ster/policypass/blob/main/docs/LIMITS.md">Limits</a>
+      </div>
+    </div>
+    <div class="panel" id="chart-fees"></div>
+  </div>
+</section>
 
-<h2 id="approve">Over the limit, the owner approves</h2>
-<p class="small"><code>npm run demo:approve</code>: the account has an agent rule with <code>spending_limit</code> (2 XLM a day) and an approval rule that needs the agent and the owner's passkey. The passkey is a real WebAuthn credential from headless Chromium's virtual authenticator, checked on chain by OpenZeppelin's webauthn verifier. Every payment goes through PolicyPass. Recorded 2026-12-31 03:06 UTC, <a href="https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI">the account</a>.</p>
-<table>
-  <thead><tr><th>Step</th><th>Result</th></tr></thead>
-  <tbody>
-    <tr><td>Agent alone, 0.5 XLM</td><td class="yes">Paid <a href="https://stellar.expert/explorer/testnet/tx/a7881b6b8b9f598812b6802253a269035522c10b035402afa8986d99cc3a222a">a7881b6b…</a>, fee 809,469 stroops</td></tr>
-    <tr><td>Agent alone, 1.9 XLM (over the 2 XLM limit)</td><td class="no">Not paid: the account's spending_limit refuses to authorize it</td></tr>
-    <tr><td>Agent + owner passkey, 1.9 XLM</td><td class="yes">Paid <a href="https://stellar.expert/explorer/testnet/tx/64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac">64d68818…</a>, fee 433,529 stroops</td></tr>
-  </tbody>
-</table>
+<section id="runs" aria-labelledby="runs-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>Recorded runs</span><span>Stellar testnet</span></p>
+      <h2 id="runs-title">End to end, over HTTP</h2>
+      <p class="summary">The unmodified x402 fetch client and Express middleware, a wallet with a 2 XLM daily limit, and every payment through PolicyPass.</p>
+      <p class="small">Tampered payments are also refused by <code>/verify</code> over HTTP (<code>npm run test:live</code>).</p>
+    </div>
+    <div>
+      <h3 id="demo">The x402 flow: <code>npm run demo</code></h3>
+      <p class="small" id="run-meta">A smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys HTTP resources, then tries to spend past its limit.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Facilitator</th><th scope="col">Result</th></tr></thead>
+        <tbody id="run">
+          <tr><td>Stock <code>@x402/stellar</code></td><td class="no">Refused: fee over 50,000 stroops</td></tr>
+          <tr><td>Stock, fee ceiling removed</td><td class="no">Refused: event is not the transfer</td></tr>
+          <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state (fee over the default bound)</td></tr>
+          <tr><td>PolicyPass, setup sponsored</td><td class="yes">Paid</td></tr>
+          <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid</td></tr>
+          <tr><td>1.9 XLM, with 0.2 of 2 XLM spent today</td><td class="no">Not paid: the account's spending_limit refuses to authorize it</td></tr>
+          <tr><td>1.7 XLM, a moment later (fits the limit)</td><td class="yes">Paid</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="approve" style="margin-top:48px">Over the limit, the owner approves: <code>npm run demo:approve</code></h3>
+      <p class="small">An agent rule with <code>spending_limit</code> (2 XLM a day) and an approval rule that needs the agent and the owner's passkey, a WebAuthn credential from headless Chromium's virtual authenticator checked on chain by OpenZeppelin's verifier. Recorded 2026-12-31 03:06 UTC, <a href="https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI">the account</a>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Step</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Agent alone, 0.5 XLM</td><td class="yes">Paid <a href="https://stellar.expert/explorer/testnet/tx/a7881b6b8b9f598812b6802253a269035522c10b035402afa8986d99cc3a222a">a7881b6b…</a>, fee 809,469 stroops</td></tr>
+          <tr><td>Agent alone, 1.9 XLM (over the 2 XLM limit)</td><td class="no">Not paid: the account's spending_limit refuses to authorize it</td></tr>
+          <tr><td>Agent + owner passkey, 1.9 XLM</td><td class="yes">Paid <a href="https://stellar.expert/explorer/testnet/tx/64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac">64d68818…</a>, fee 433,529 stroops</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
 
-<h2>Run it</h2>
-<pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
+<section id="how" aria-labelledby="how-title">
+  <div class="wrap split">
+    <div>
+      <p class="meta"><span>How it works</span></p>
+      <h2 id="how-title">Two rules changed. Every other check kept.</h2>
+    </div>
+    <div class="body">
+      <ul class="plain">
+        <li><h3>Events</h3>The token must emit exactly one event: the expected transfer, from the payer to the payee, for the amount. Other contracts, such as the account's policy, may emit their own events, as long as none of them moves value. A second transfer, an approval or a mint is still refused.</li>
+        <li><h3>Fees</h3>A fee policy replaces the flat ceiling: at most 0.02 XLM per payment, at most half the value of an XLM payment, and at most 0.1 XLM per payer per day.</li>
+        <li><h3>Standard API</h3>It speaks <code>/supported</code>, <code>/verify</code> and <code>/settle</code>, so unmodified x402 clients and servers work with it. Run the facilitator as is, or apply the <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream">patch</a> to <code>@x402/stellar</code>, which passes x402's own 189 unmodified tests plus 9 new ones. It has not been submitted upstream yet.</li>
+      </ul>
+      <h3 style="margin-top:40px">Run it yourself</h3>
+      <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
 npm ci
-npm run demo                             # 44–47 s: an agent pays an x402 paywall from a spending-limit wallet
-npm run demo:approve                     # 51–53 s: over the limit, the owner approves with a passkey
-npm run matrix                           # the support matrix, on testnet, with throwaway keys
-npm run probe -- http://localhost:4021   # probe any x402 facilitator
-npm test                                 # offline tests
-cargo test                               # contract tests: each policy's allow and deny path</code></pre>
-<p>Building a wallet or an agent? <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/WALLET_BUILDERS.md">Add x402 payments to an OpenZeppelin smart wallet</a> (which files to copy, and the code for each step). Checking the claims? <code>npm run verify</code> runs the tests and the live demo and ends with a PASS/FAIL table.</p>
-<p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> (a funded testnet key: <code>stellar keys generate pp --network testnet --fund</code>) (or the Dockerfile) and point an x402 resource server at <code>http://localhost:4021</code>.</p>
-
-<h2>Limits</h2>
-<ul>
-  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in the Dec 30 runs below; in Dec 31 runs the spending-limit wallet's cost 0.093 to 0.095 XLM, 93–95% of a 0.1 XLM payment (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run-2026-12-31.json">run</a>, <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/verify-cold-2026-12-31.log">run</a>). The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
-  <li>The daily budget is counted in memory, per process. Its default, 0.1 XLM of fees per payer a day, covers 10 ongoing spending-limit payments at the Dec 31 fee (0.0093 XLM each).</li>
-  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A patch that makes both rules public options of the stock facilitator, tested against the x402 repo, is in <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream"><code>docs/upstream/</code></a>; it has not been submitted upstream yet.</li>
-  <li>Testnet only. Not audited.</li>
-</ul>
-
-<footer class="small">
-  Built during Stellar Hacks: Full Orbit (Dec 2026). Uses OpenZeppelin <code>stellar-accounts</code> 0.8.0 (MIT) contracts and the x402 packages (Apache-2.0).
-  <a href="https://github.com/stratoc4ster/policypass">Source</a>.
-</footer>
+npm run verify         # typecheck, tests, the live testnet demo, PASS/FAIL table
+npm run demo:approve   # over the limit, the owner approves with a passkey
+npm run matrix         # the support matrix, on testnet, with throwaway keys</code></pre>
+      <p class="small" style="margin-top:16px">Building a wallet or an agent? <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/WALLET_BUILDERS.md">Add x402 payments to an OpenZeppelin smart wallet</a>.</p>
+      <h3 style="margin-top:40px">Limits</h3>
+      <ul class="plain small">
+        <li>The daily fee budget is counted in memory, per process.</li>
+        <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test.</li>
+        <li>The passkeys here are a software P-256 key (matrix) and a virtual authenticator (approval demo), not hardware authenticators.</li>
+        <li>Testnet only. Not audited.</li>
+      </ul>
+    </div>
+  </div>
+</section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span>Built during Stellar Hacks: Full Orbit, Dec 2026. Uses OpenZeppelin <code>stellar-accounts</code> 0.8.0 (MIT) and the x402 packages (Apache-2.0).</span>
+    <span><a href="https://github.com/stratoc4ster/policypass">Source</a> · <a href="https://youtu.be/Lft3H7nSoDI">Video</a></span>
+  </div>
+</footer>
 <script>
   // Fill the table from the recorded run, with links to each transaction.
   const tx = (h) => `<a href="https://stellar.expert/explorer/testnet/tx/${h}">${h.slice(0, 8)}…</a>`;
@@ -186,6 +349,7 @@ cargo test                               # contract tests: each policy's allow a
     document.getElementById('run-meta').innerHTML += ` Recorded ${d.at.slice(0, 16).replace('T', ' ')} UTC: <a href="https://stellar.expert/explorer/testnet/contract/${d.account}">the account</a>, <a href="https://stellar.expert/explorer/testnet/tx/${d.ruleTx}">its agent rule</a>.`;
   }).catch(() => {});
 </script>
+<script type="module" src="charts.js"></script>
 <script type="module" src="live.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: [site/**, src/**, wasm/**, scripts/build-site.ts, demo-run.json, package-lock.json, .github/workflows/site.yml]
+    paths: [site/**, src/**, wasm/**, scripts/build-site.ts, demo-run.json, docs/evidence/matrix.json, package-lock.json, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:

@@ -5,6 +5,7 @@ target/
 .DS_Store
 HANDOFF.md
 site/demo-run.json
+site/matrix.json
 test_snapshots/
 site/live.js
 site/live.js.map

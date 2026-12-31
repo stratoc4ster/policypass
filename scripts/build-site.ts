@@ -1,6 +1,6 @@
 /**
  * `npm run site`: bundle the live demo (src/live.ts) for the browser into site/live.js and copy the four OpenZeppelin
- * contracts it deploys into site/wasm/. site/ is then a static folder; GitHub Pages serves it (.github/workflows/site.yml).
+ * contracts it deploys into site/wasm/, plus docs/evidence/matrix.json for the results charts. site/ is then a static folder; GitHub Pages serves it (.github/workflows/site.yml).
  */
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
@@ -21,4 +21,6 @@ mkdirSync(new URL('site/wasm/', root), { recursive: true });
 for (const name of ['account', 'ed25519_verifier', 'webauthn_verifier', 'spending_limit']) {
   copyFileSync(new URL(`wasm/${name}.wasm`, root), new URL(`site/wasm/${name}.wasm`, root));
 }
-console.log('built site/live.js and site/wasm/');
+// The results charts read the committed matrix run as is.
+copyFileSync(new URL('docs/evidence/matrix.json', root), new URL('site/matrix.json', root));
+console.log('built site/live.js, site/wasm/ and site/matrix.json');

@@ -23,6 +23,8 @@ test('npm run site bundles the live demo for the browser', () => {
   for (const name of ['account', 'ed25519_verifier', 'webauthn_verifier', 'spending_limit']) {
     assert.deepEqual(readFileSync(new URL(`wasm/${name}.wasm`, site)), readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url)));
   }
+  // The results charts read the committed matrix run, unchanged.
+  assert.deepEqual(readFileSync(new URL('matrix.json', site)), readFileSync(new URL('../docs/evidence/matrix.json', import.meta.url)));
   const html = readFileSync(new URL('index.html', site), 'utf8');
   for (const id of ['live-start', 'live-status', 'live-log', 'live-approve', 'live-approve-box']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /<script type="module" src="live.js">/);
