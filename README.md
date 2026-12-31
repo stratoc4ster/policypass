@@ -255,8 +255,9 @@ and `npm run demo` also half the share and the daily budget; see [why they chang
 Raising `MAX_FEE_STROOPS` alone is not enough: with the default share of 0.5, a 0.1 XLM payment's fee is capped at
 500,000 stroops, which still refuses the spending-limit and multisig first payments (782,183 and 775,565). With the
 share at 1 the facilitator agrees to pay up to the whole payment's value in fees, and it does pay most of it: the
-spending-limit wallet's first 0.1 XLM payment cost it 782,183 stroops in the matrix and 819,922 in the demo, 78% and
-82% of the 1,000,000-stroop payment. An operator who doesn't want that leaves the defaults, and the account owner pays
+spending-limit wallet's first 0.1 XLM payment cost it 782,183 stroops in the matrix and 819,922 in the demo on Dec 30,
+78% and 82% of the 1,000,000-stroop payment, and 929,143 (93%) on Dec 31
+([`demo-run-2026-12-31.json`](docs/evidence/demo-run-2026-12-31.json)). An operator who doesn't want that leaves the defaults, and the account owner pays
 the first write some other way.
 
 ### Testnet fees moved on Dec 31
@@ -342,9 +343,14 @@ submitted upstream yet.
 - **It replaces private methods.** `validateSimulationEvents` and `_verify` are private in `@x402/stellar`'s
   typings. The `@x402/*` packages are pinned to exactly 2.35.0, and a test fails if the stock facilitator stops calling
   them. Making both rules public options upstream would remove the need.
-- **First payments are expensive**, and the facilitator pays them: up to 82% of a 0.1 XLM payment (see
+- **First payments are expensive**, and the facilitator pays them: 93% of a 0.1 XLM payment on Dec 31, 2026 (929,143
+  stroops, [`demo-run-2026-12-31.json`](docs/evidence/demo-run-2026-12-31.json); see
   [setup sponsored](#setup-sponsored)). The default policy refuses them; sponsoring them is an operator decision with
   a per-payer daily budget as the backstop.
+- **The default daily budget is small.** 1,000,000 stroops covers 10 ongoing payments a day from one spending-limit
+  wallet at that run's 93,029 stroops each:
+  `node -p "Math.floor(1e6 / require('./docs/evidence/demo-run-2026-12-31.json').policyPass.defaultPolicy.feeStroops)"`.
+  Raise `DAILY_PAYER_BUDGET_STROOPS` for busier agents.
 - **The daily budget is counted in memory, per process, after settlement.** Concurrent payments from one payer can each
   pass before either is counted, and a restart resets it. A production deployment needs a shared store with
   reservations.

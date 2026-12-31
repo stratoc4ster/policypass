@@ -53,7 +53,7 @@ test('the stock facilitator still routes its event check through the method this
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const fees = (fee: number, amount = 1_000_000n, spent = 0, assetId = XLM) => feeRefusal(fee, assetId, amount, spent, DEFAULT_FEE_POLICY);
 
-test('by default a 76,252-stroop fee on a 0.1 XLM payment passes (the live second payment)', () => assert.equal(fees(76_252), undefined));
+test('by default a 76,252-stroop fee on a 0.1 XLM payment passes', () => assert.equal(fees(76_252), undefined));
 test('by default the first payment of a new rule, 734,331 stroops, is refused', () => assert.equal(fees(734_331), 'invalid_exact_stellar_payload_fee_exceeds_maximum'));
 test('an XLM payment whose fee is over half its value is refused', () => assert.equal(fees(60_000, 100_000n), 'policypass_fee_exceeds_payment_share'));
 test('the share rule does not apply to other assets, whose units are not stroops', () => assert.equal(fees(60_000, 100_000n, 0, asset), undefined));

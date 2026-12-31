@@ -149,8 +149,8 @@ cargo test                               # contract tests: each policy's allow a
 
 <h2>Limits</h2>
 <ul>
-  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in these runs, up to 82% of a 0.1 XLM payment. The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
-  <li>The daily budget is counted in memory, per process.</li>
+  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in the Dec 30 runs below; on Dec 31 the spending-limit wallet's cost 0.093 XLM, 93% of a 0.1 XLM payment (<a href="https://github.com/stratoc4ster/policypass/blob/main/docs/evidence/demo-run-2026-12-31.json">run</a>). The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
+  <li>The daily budget is counted in memory, per process. Its default, 0.1 XLM of fees per payer a day, covers 10 ongoing spending-limit payments at the Dec 31 fee (0.0093 XLM each).</li>
   <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A patch that makes both rules public options of the stock facilitator, tested against the x402 repo, is in <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream"><code>docs/upstream/</code></a>; it has not been submitted upstream yet.</li>
   <li>Testnet only. Not audited.</li>
 </ul>
