@@ -39,10 +39,11 @@
   <div class="tag">PolicyPass · Stellar testnet</div>
   <h1>Stellar smart wallets with spending rules can pay x402.</h1>
   <p class="lede">An x402 facilitator for Stellar that accepts payments from passkey, multisig, spending-limit and CAP-85 smart accounts, and <code>policypass probe</code>, which checks any facilitator against them and five tampered payments. Every smart wallet tested is an OpenZeppelin <code>stellar-accounts</code> 0.8.0 smart account.</p>
+  <p>What it adds: an agent pays for HTTP resources over x402 from a smart account whose owner set the rules on chain, and the rules keep holding while it pays. The <code>spending_limit</code> that lets a 0.1 XLM request through still stops a purchase that would break the daily limit (<a href="#demo">demo below</a>). The account's own contract enforces it, not the agent's client or the facilitator.</p>
 </header>
 
 <h2>The support matrix, live on testnet</h2>
-<p class="small">Recorded Dec 30, 2026 with <code>npm run matrix</code>: one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator and to PolicyPass, settled when accepted. Fees in stroops. A wallet's first payment through a new rule pays rent on the rule's state, so first and next payments are shown apart.</p>
+<p class="small">Recorded Dec 30, 2026, 14:56 CST with <code>npm run matrix</code>: one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator and to PolicyPass, settled when accepted. Fees in stroops. A wallet's first payment through a new rule pays rent on the rule's state, so first and next payments are shown apart.</p>
 <div class="wide"><table>
   <thead><tr><th>Payment</th><th>Stock, first</th><th>Stock, next</th><th>PolicyPass default, first (verify only)</th><th>PolicyPass, first (setup sponsored)</th><th>PolicyPass default, next</th></tr></thead>
   <tbody>
@@ -84,7 +85,7 @@
 </ul>
 <p>It speaks the standard facilitator API (<code>/supported</code>, <code>/verify</code>, <code>/settle</code>), so unmodified x402 clients and servers work with it.</p>
 
-<h2>The x402 HTTP flow, end to end</h2>
+<h2 id="demo">The x402 HTTP flow, end to end</h2>
 <p class="small" id="run-meta"><code>npm run demo</code>, one command: a smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys HTTP resources with the unmodified x402 fetch client, behind the unmodified Express middleware. Then it tries to spend past its limit.</p>
 <table>
   <thead><tr><th>Facilitator</th><th>Result</th></tr></thead>
@@ -102,7 +103,7 @@
 
 <h2>Run it</h2>
 <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
-npm install
+npm ci
 npm run demo                             # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
 npm run matrix                           # the support matrix, on testnet, with throwaway keys
 npm run probe -- http://localhost:4021   # probe any x402 facilitator
@@ -114,7 +115,7 @@ cargo test                               # contract tests: each policy's allow a
 <ul>
   <li>The facilitator pays the fees. A new rule's first payment costs 0.035 to 0.078 XLM, which the default policy refuses; an operator who wants new rules to pay at once raises the per-payment bound.</li>
   <li>The daily budget is counted in memory, per process.</li>
-  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A draft upstream patch makes both rules public options.</li>
+  <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A patch that makes both rules public options of the stock facilitator, tested against the x402 repo, is in <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream"><code>docs/upstream/</code></a>; it has not been submitted upstream yet.</li>
   <li>Testnet only. Not audited.</li>
 </ul>
 
@@ -138,7 +139,7 @@ cargo test                               # contract tests: each policy's allow a
       <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid ${tx(p.defaultPolicy.transaction)}, fee ${n(p.defaultPolicy.feeStroops)} stroops</td></tr>` + (d.spendingLimit ? `
       <tr><td>1.9 XLM, with 0.2 of 2 XLM spent today</td><td class="no">Not paid: the account's spending_limit refuses to authorize it, so the client can't build the payment</td></tr>
       <tr><td>1.7 XLM, a moment later (fits the limit)</td><td class="yes">Paid ${tx(d.spendingLimit.underLimit.transaction)}, fee ${n(d.spendingLimit.underLimit.feeStroops)} stroops</td></tr>` : '');
-    document.getElementById('run-meta').innerHTML += ` Recorded ${d.at.slice(0, 10)}: <a href="https://stellar.expert/explorer/testnet/contract/${d.account}">the account</a>, <a href="https://stellar.expert/explorer/testnet/tx/${d.ruleTx}">its agent rule</a>.`;
+    document.getElementById('run-meta').innerHTML += ` Recorded ${d.at.slice(0, 16).replace('T', ' ')} UTC: <a href="https://stellar.expert/explorer/testnet/contract/${d.account}">the account</a>, <a href="https://stellar.expert/explorer/testnet/tx/${d.ruleTx}">its agent rule</a>.`;
   }).catch(() => {});
 </script>
 </body>

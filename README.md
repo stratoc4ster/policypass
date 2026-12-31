@@ -11,6 +11,13 @@ Site: <https://stratoc4ster.github.io/policypass/> · Repo: <https://github.com/
 account. The stock `@x402/stellar` facilitator refuses most of those payments, so the safest wallets are the ones that
 can't pay.
 
+**What it adds.** An agent can pay for HTTP resources over x402 from a Stellar smart account whose owner set the
+rules on chain, and the rules keep holding while it pays: the OpenZeppelin `spending_limit` that lets a 0.1 XLM request
+through still stops a purchase that would break the daily limit ([demo](#the-x402-http-flow-end-to-end-npm-run-demo)).
+The limit is enforced by the account's own contract, not by the agent's client or the facilitator. `policypass probe` makes
+that testable for any x402 facilitator on Stellar: which kinds of smart wallet can pay through it, and whether it
+refuses tampered payments.
+
 **Proof, on Stellar testnet:**
 
 - **Matrix** (`npm run matrix`, [below](#the-support-matrix-live-on-stellar-testnet),
@@ -18,20 +25,25 @@ can't pay.
   their next ones. PolicyPass accepts 6/6 next payments under its default fee policy and 6/6 first payments with setup
   sponsored; under the default policy it refuses 5/6 first payments on fee, by design. Both refuse 5/5 tampered
   payments.
-- **Reproduced** from a fresh clone on Dec 31: all 55 cells had the same outcome and reason; settled fees were 0 to
-  4.7% higher ([`rerun-2026-12-31/`](docs/evidence/rerun-2026-12-31/)).
+- **Reproduced** from a fresh clone the same evening (Dec 30, 2026, 20:29 CST): all 55 cells had the same outcome and
+  reason; settled fees were 0 to 4.7% higher ([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)).
 - **The limit still holds** (`npm run demo`, [below](#the-x402-http-flow-end-to-end-npm-run-demo)): an agent pays an
   x402 paywall from a wallet with a 2 XLM daily `spending_limit`, and the wallet refuses a 1.9 XLM purchase that would
   break the limit while paying a 1.7 XLM one.
 - **Tests:** `npm test` (offline: the event rule, the fee policy, every refusal path) and `cargo test` (each policy's
-  allow and deny path through the smart account's real `__check_auth`) run in CI.
+  allow and deny path through the smart account's real `__check_auth`) run in CI. `npm test` also lists 5 live tests
+  as skipped: they need testnet, and run with `npm run test:live` (about 2 minutes, Friendbot keys).
 
 ## The support matrix, live on Stellar testnet
 
-`npm run matrix` (Dec 30, 2026): one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock facilitator
-and to PolicyPass, and settled when accepted. A wallet's *first payment* through a new rule costs far more than its
-*next* ones, so both are shown. Every link is a settled transaction; every refusal is the facilitator's own reason
-(fee in stroops). Column 3 only verifies: PolicyPass's default fee policy facing the same first payments. Every row's first payment is a true first: nothing was paid through that rule before.
+`npm run matrix` (Dec 30, 2026, 14:56 CST): one set of wallets, each paying 0.1 XLM, sent over HTTP to the stock
+facilitator and to PolicyPass, and settled when accepted. A wallet's *first payment* through a new rule costs far more
+than its *next* ones, so both are shown. Every link is a settled transaction; every refusal is the facilitator's own
+reason (fee in stroops).
+
+Columns: (1) stock, first payment; (2) stock, next payment; (3) PolicyPass with its default fee policy, the same first
+payments, verified only; (4) PolicyPass with setup sponsored, first payments, settled; (5) PolicyPass with its default
+fee policy, next payments. Every first payment is a true first: nothing was paid through that rule before.
 
 | Payment | Stock, first payment | Stock, next payment | PolicyPass default policy, first payment (verify only) | PolicyPass, first payment (setup sponsored) | PolicyPass default policy, next payment |
 |---|---|---|---|---|---|
@@ -75,9 +87,11 @@ Needs Node 22.18+ and network access to Stellar testnet. Everything runs with th
 key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 
 ```bash
-npm install
+npm ci
 npm test                                       # offline, ~2 s: event rule, fee policy, every refusal path, passkey signer
+                                               #   (5 live tests show as skipped; npm run test:live runs them on testnet)
 npm run demo                                   # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
+                                               #   (writes .policypass/demo-run.json; --record refreshes the committed one)
 npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
 
 # Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
@@ -141,7 +155,7 @@ a payer make it spend more on fees than the payment is worth. All three bounds a
 | fee as a share of an XLM payment | 0.5 (half its value) | `XLM_FEE_SHARE` |
 | fees one payer may cost per UTC day | 1,000,000 stroops (0.1 XLM) | `DAILY_PAYER_BUDGET_STROOPS` |
 
-The trade-off: the defaults let all six tested wallets' ongoing payments through (11,000 to 81,000 stroops in the matrix) but
+The trade-off: the defaults let all six tested wallets' ongoing payments through (10,415 to 80,586 stroops in the matrix) but
 refuse a new rule's first payment, which pays rent on the rule's state (350,000 to 790,000 stroops): OpenZeppelin's
 smart account extends every entry it reads to 30 days, and a spending limit also writes its first record. An operator who wants new rules to pay from the first call
 raises `MAX_FEE_STROOPS` and accepts sponsoring that setup; one who doesn't leaves the default, and the account owner
@@ -183,6 +197,9 @@ same account verifies.
 
 PolicyPass overrides two methods that are private in `@x402/stellar`'s typings. The right fix is in the stock
 facilitator: the event rule and the fee policy as public constructor options, with today's behaviour as the default.
+That patch is in [`docs/upstream/`](docs/upstream/): what it changes, why, and how to apply it to the x402 repo at the
+2.35.0 commit and run its tests (189 existing unit tests pass unmodified, plus 9 new; logs committed). It has not been
+submitted upstream yet.
 
 ## Limits
 
@@ -195,6 +212,9 @@ facilitator: the event rule and the fee policy as public constructor options, wi
 - Only OpenZeppelin `stellar-accounts` smart accounts were tested. CAP-85 accounts need the presigned client path until
   RPC ships the Dec 15 host fix. The passkey is a software key.
 - Each verified payment that later fails on chain still costs its fee.
+- `npm install` pulls two transitive packages with high-severity advisories at their pinned versions: `axios` (via
+  `@stellar/stellar-sdk`) and `ws` (via `viem`, via `@x402/express`). `package.json` overrides them to the patched
+  `axios` 1.23.0 and `ws` 8.23.4; `npm audit` reports 0, and the tests and `npm run demo` pass with the overrides.
 - Testnet only. Not audited.
 
 ## Prior work and dependencies
