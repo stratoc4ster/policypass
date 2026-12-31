@@ -12,3 +12,12 @@ doctest = false
 [dependencies]
 soroban-sdk.workspace = true
 stellar-accounts.workspace = true
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2"
+ed25519-verifier = { path = "../ed25519-verifier" }
+spending-limit = { path = "../spending-limit" }
+simple-threshold = { path = "../simple-threshold" }
+loud-policy = { path = "../loud-policy" }
+heavy-policy = { path = "../heavy-policy" }
