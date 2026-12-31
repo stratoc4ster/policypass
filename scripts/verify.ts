@@ -5,11 +5,15 @@
  */
 import { spawnSync } from 'node:child_process';
 
-const has = (cmd: string) => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0;
+const ok = (cmd: string, args: string[]) => spawnSync(cmd, args, { stdio: 'ignore' }).status === 0;
+// cargo on PATH, else the toolchain pinned in rust-toolchain.toml through rustup (rustup's proxies are not always on PATH).
+const cargo: { cmd: string; args: string[] } | null = ok('cargo', ['--version']) ? { cmd: 'cargo', args: ['test'] }
+  : ok('rustup', ['run', '1.100.1', 'cargo', '--version']) ? { cmd: 'rustup', args: ['run', '1.100.1', 'cargo', 'test'] }
+  : null;
 const steps: { name: string; cmd: string; args: string[]; skip?: string }[] = [
   { name: 'typecheck', cmd: 'npm', args: ['run', 'typecheck'] },
   { name: 'npm test (offline)', cmd: 'npm', args: ['test'] },
-  { name: 'cargo test (contracts)', cmd: 'cargo', args: ['test'], ...(has('cargo') ? {} : { skip: 'cargo not installed' }) },
+  cargo ? { name: 'cargo test (contracts)', ...cargo } : { name: 'cargo test (contracts)', cmd: '', args: [], skip: 'no cargo and no rustup toolchain 1.100.1' },
   { name: 'npm run demo (live, testnet)', cmd: 'npm', args: ['run', 'demo'] },
 ];
 
@@ -25,5 +29,6 @@ const w = Math.max(...rows.map(([n]) => n.length));
 console.log(`\n${'step'.padEnd(w)}  result  detail\n${'-'.repeat(w)}  ------  ------`);
 for (const [n, res, d] of rows) console.log(`${n.padEnd(w)}  ${res.padEnd(6)}  ${d}`);
 const failed = rows.some(([, res]) => res === 'FAIL');
-console.log(failed ? '\nFAIL' : '\nPASS');
+const skipped = rows.some(([, res]) => res === 'SKIP');
+console.log(failed ? '\nFAIL' : skipped ? '\nPASS (contract tests skipped: install Rust, or use the dev container)' : '\nPASS');
 process.exit(failed ? 1 : 0);
