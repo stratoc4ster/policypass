@@ -125,6 +125,8 @@ async function run() {
   // a new rule's first payment pays rent on the rule's state (the same setting as npm run demo:approve).
   const facilitator = new PolicyAwareScheme([createEd25519Signer(facilitatorKey.secret(), network)], {
     rpcConfig: { url: RPC_URL }, feePolicy: { maxFeeStroops: 2_000_000, xlmFeeShare: 1, dailyPayerBudgetStroops: 5_000_000 },
+    // A retry after testnet drops a submission, or a failed settlement, shows up as a step of its own.
+    log: (line) => step(line.replace(/&/g, '&amp;').replace(/</g, '&lt;'))('', 'info'),
   });
   const pay = async (tenths: bigint, k: RuleKey | Wallet) => {
     const requirements = { scheme: 'exact', network, asset: XLM, amount: String((tenths * UNIT) / 10n), payTo: payee.publicKey(), maxTimeoutSeconds: 60, extra: { areFeesSponsored: true } } as const;

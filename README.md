@@ -66,6 +66,9 @@ npm run demo:approve   # 73 s: over the limit, the owner approves with a passkey
                        #   npx playwright-core install chromium-headless-shell; it was already installed here)
 ```
 
+Testnet can drop a submission: the facilitator then settles once more and prints `retrying once` with the network's
+reason, and `npm run verify` re-runs a failed live step once and says so in its table.
+
 `npm run verify` ends with (transaction-link lines left out here and below; cargo test took 49 s of the 122, and without Rust that row says SKIP):
 
 ```text

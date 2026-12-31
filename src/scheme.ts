@@ -88,6 +88,20 @@ export function onChainResult(t: rpc.Api.GetTransactionResponse) {
   return 'succeeded on chain';
 }
 
+/**
+ * Whether a failed settlement is testnet dropping or delaying the submission, worth one more try: the RPC said try
+ * again later, the sequence number was stale, the transaction never showed up on chain, or the RPC call itself threw.
+ */
+export function transientSettleFailure(s: { errorReason?: string; errorMessage?: string }) {
+  switch (s.errorReason) {
+    case 'settle_exact_stellar_transaction_submission_retryable': return true;
+    case 'settle_exact_stellar_transaction_submission_failed': return /\(txBadSeq\)/.test(s.errorMessage ?? '');
+    case 'settle_exact_stellar_transaction_failed': return /not on chain after polling/.test(s.errorMessage ?? '');
+    case 'unexpected_settle_error': return true;
+    default: return false;
+  }
+}
+
 type Options = NonNullable<ConstructorParameters<typeof ExactStellarScheme>[1]>;
 type Verified = { response: { isValid: boolean; invalidReason?: string; invalidMessage?: string; payer?: string }; simResponse?: { minResourceFee: string } };
 type Payload = Parameters<ExactStellarScheme['verify']>[0];
@@ -109,10 +123,14 @@ export class PolicyAwareScheme extends ExactStellarScheme {
   // the check before either is counted; move to a shared store with reservations before running more than one instance.
   private readonly spent = new Map<string, number>();
 
-  constructor(signers: ConstructorParameters<typeof ExactStellarScheme>[0], options: Options & { feePolicy?: Partial<FeePolicy> } = {}) {
+  private readonly log: (line: string) => void;
+
+  /** `log` gets one line per failed settlement and per retry (default: console.log). */
+  constructor(signers: ConstructorParameters<typeof ExactStellarScheme>[0], options: Options & { feePolicy?: Partial<FeePolicy>; log?: (line: string) => void } = {}) {
     const feePolicy = { ...DEFAULT_FEE_POLICY, ...options.feePolicy };
     super(signers, { ...options, maxTransactionFeeStroops: feePolicy.maxFeeStroops });
     this.feePolicy = feePolicy;
+    this.log = options.log ?? console.log;
     this.inclusionFee = options.inclusionFeeStroops ?? 100;
   }
 
@@ -132,7 +150,8 @@ export class PolicyAwareScheme extends ExactStellarScheme {
     return { ...result, fee };
   }
 
-  override async settle(payload: Payload, requirements: Requirements) {
+  /** One settlement the stock way, its fee counted against the payer, its failure described. */
+  private async settleOnce(payload: Payload, requirements: Requirements) {
     const fee = (await this.verifyWithFee(payload, requirements)).fee; // shortcut: simulates once more than the stock path
     const settled = await super.settle(payload, requirements);
     if (settled.success && settled.payer && fee) {
@@ -142,10 +161,32 @@ export class PolicyAwareScheme extends ExactStellarScheme {
     // The stock path says only "transaction failed" once a submitted transaction doesn't succeed in time; say what
     // the network did with it.
     if (!settled.success && settled.errorReason === 'settle_exact_stellar_transaction_failed' && settled.transaction && !settled.errorMessage) {
-      const t = await getRpcClient(requirements.network, this.rpcConfig).getTransaction(settled.transaction).catch(() => null);
+      const t = await this.rpc(requirements).getTransaction(settled.transaction).catch(() => null);
       settled.errorMessage = `transaction ${settled.transaction} ${t ? onChainResult(t) : 'status unknown (getTransaction failed)'}`;
     }
-    if (!settled.success) console.log(`facilitator: settlement failed: ${settleFailure(settled)}`);
+    return settled;
+  }
+
+  private rpc(requirements: Requirements) { return getRpcClient(requirements.network, this.rpcConfig); }
+
+  /**
+   * Settle; when testnet drops or delays the submission, settle once more from the top: re-verified and re-simulated,
+   * on a fresh sequence number. That can't pay twice: the payer's signed auth entry carries a nonce that one
+   * transaction consumes. A refusal (verification, fee policy) is never retried.
+   */
+  override async settle(payload: Payload, requirements: Requirements) {
+    let settled = await this.settleOnce(payload, requirements);
+    if (!settled.success && transientSettleFailure(settled)) {
+      this.log(`facilitator: ${settleFailure(settled)}; testnet can drop a submission, so retrying once (fresh sequence, re-simulated)`);
+      const first = settled;
+      settled = await this.settleOnce(payload, requirements);
+      // A first submission that landed late makes the retry fail on the spent nonce: the payment is the first one.
+      if (!settled.success && first.transaction && (await this.rpc(requirements).getTransaction(first.transaction).catch(() => null))?.status === 'SUCCESS') {
+        settled = { ...first, success: true, errorReason: undefined, errorMessage: undefined };
+      }
+      if (settled.success) this.log(`facilitator: the retry settled, transaction ${settled.transaction}`);
+    }
+    if (!settled.success) this.log(`facilitator: settlement failed: ${settleFailure(settled)}`);
     return settled;
   }
 }

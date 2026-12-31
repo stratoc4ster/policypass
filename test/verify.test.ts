@@ -2,7 +2,7 @@
 // real signed-shape transaction; for the ones after it, the RPC simulation is replaced by a canned response.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { Account, Address, Keypair, nativeToScVal, Networks, Operation, rpc, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { Account, Address, Keypair, nativeToScVal, Networks, Operation, rpc, SorobanDataBuilder, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 import { PolicyAwareScheme } from '../src/scheme.ts';
 
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -75,4 +75,56 @@ test('a policy approves a spender next to the payment: refused', async () => {
 test('the asset moves value twice: refused', async () => {
   simulate({ minResourceFee: '50000', transactionData: {}, events: [theTransfer(), theTransfer()] });
   assert.equal(await verify(scheme()), 'invalid_exact_stellar_payload_multiple_asset_events');
+});
+
+// Settlement, offline: the RPC's submit and status calls are canned too.
+const realRpc = { send: rpc.Server.prototype.sendTransaction, get: rpc.Server.prototype.getTransaction, account: rpc.Server.prototype.getAccount };
+afterEach(() => Object.assign(rpc.Server.prototype, { sendTransaction: realRpc.send, getTransaction: realRpc.get, getAccount: realRpc.account }));
+const settleWith = async (sends: object[], maxFeeStroops?: number) => {
+  simulate({ minResourceFee: '50000', transactionData: new SorobanDataBuilder(), events: [theTransfer()] });
+  const key = Keypair.random().publicKey();
+  let sent = 0;
+  Object.assign(rpc.Server.prototype, {
+    getAccount: async () => new Account(key, '1'),
+    sendTransaction: async () => ({ hash: `h${sent}`, latestLedger: 1, ...sends[sent++] }),
+    getTransaction: async () => ({ status: 'SUCCESS' }),
+  });
+  const lines: string[] = [];
+  const s = new PolicyAwareScheme([{ address: key, signTransaction: async (x: string) => ({ signedTxXdr: x }) } as never],
+    { feePolicy: maxFeeStroops ? { maxFeeStroops } : {}, log: (l: string) => lines.push(l) });
+  // The auth-entry checks after the fee policy need a real signed payment and Horizon; a valid verification stands in.
+  if (!maxFeeStroops) s.verifyWithFee = async () => ({ response: { isValid: true, payer }, simResponse: { minResourceFee: '50000', transactionData: new SorobanDataBuilder() }, fee: 50_100 }) as never;
+  const settled = await s.settle(payment(), requirements);
+  return { settled, sent, log: lines.join('\n') };
+};
+
+test('settle: testnet says try again later; resubmitted once, visibly, and paid', async () => {
+  const r = await settleWith([{ status: 'TRY_AGAIN_LATER' }, { status: 'PENDING' }]);
+  assert.equal(r.settled.success, true);
+  assert.equal(r.sent, 2);
+  assert.match(r.log, /TRY_AGAIN_LATER.*retrying once/);
+});
+test('settle: a bad sequence number is resubmitted once with a fresh one', async () => {
+  const r = await settleWith([{ status: 'ERROR', errorResult: { result: { type: 'txBadSeq' } } }, { status: 'PENDING' }]);
+  assert.equal(r.settled.success, true);
+  assert.equal(r.sent, 2);
+});
+test('settle: a retry that fails too is reported with both results, no third try', async () => {
+  const r = await settleWith([{ status: 'TRY_AGAIN_LATER' }, { status: 'TRY_AGAIN_LATER' }, { status: 'PENDING' }]);
+  assert.equal(r.settled.success, false);
+  assert.equal(r.sent, 2);
+  assert.match(r.log, /settlement failed: settle_exact_stellar_transaction_submission_retryable: Soroban RPC sendTransaction returned status TRY_AGAIN_LATER/);
+});
+test('settle: a non-transient submission error is not retried', async () => {
+  const r = await settleWith([{ status: 'ERROR', errorResult: { result: { type: 'txInsufficientBalance' } } }, { status: 'PENDING' }]);
+  assert.equal(r.settled.success, false);
+  assert.equal(r.sent, 1);
+  assert.doesNotMatch(r.log, /retrying/);
+});
+test('settle: a policy refusal is never retried and nothing is submitted', async () => {
+  const r = await settleWith([{ status: 'PENDING' }], 40_000);
+  assert.equal(r.settled.success, false);
+  assert.equal(r.settled.errorReason, 'invalid_exact_stellar_payload_fee_exceeds_maximum');
+  assert.equal(r.sent, 0);
+  assert.doesNotMatch(r.log, /retrying/);
 });
