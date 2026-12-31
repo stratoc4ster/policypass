@@ -7,7 +7,7 @@ wallets with limits. It's like a card terminal that declines every card with a s
 
 **So today you choose: no limit, or an agent that can't pay.**
 
-**▶ [Try it in your browser](https://stratoc4ster.github.io/policypass/)** (live once GitHub Pages is on) ·
+**▶ [Try it in your browser](https://stratoc4ster.github.io/policypass/)** ·
 **▶ [Watch the 64-second video](https://youtu.be/Lft3H7nSoDI)**
 
 ## What PolicyPass does
