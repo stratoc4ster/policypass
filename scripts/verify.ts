@@ -4,13 +4,17 @@
  * writes only to the gitignored .policypass/.
  */
 import { spawnSync } from 'node:child_process';
+import { delimiter, dirname } from 'node:path';
 
 const ok = (cmd: string, args: string[]) => spawnSync(cmd, args, { stdio: 'ignore' }).status === 0;
-// cargo on PATH, else the toolchain pinned in rust-toolchain.toml through rustup (rustup's proxies are not always on PATH).
-const cargo: { cmd: string; args: string[] } | null = ok('cargo', ['--version']) ? { cmd: 'cargo', args: ['test'] }
-  : ok('rustup', ['run', '1.100.1', 'cargo', '--version']) ? { cmd: 'rustup', args: ['run', '1.100.1', 'cargo', 'test'] }
+// cargo on PATH, else the toolchain pinned in rust-toolchain.toml, found through rustup and put first on PATH (its
+// proxies are not always on PATH, and cargo needs rustc next to it).
+const pinned = spawnSync('rustup', ['which', 'cargo', '--toolchain', '1.100.1'], { encoding: 'utf8' });
+const toolchainBin = pinned.status === 0 ? dirname(pinned.stdout.trim()) : null;
+const cargo: { cmd: string; args: string[]; env?: NodeJS.ProcessEnv } | null = ok('cargo', ['--version']) ? { cmd: 'cargo', args: ['test'] }
+  : toolchainBin ? { cmd: `${toolchainBin}/cargo`, args: ['test'], env: { ...process.env, PATH: `${toolchainBin}${delimiter}${process.env.PATH}` } }
   : null;
-const steps: { name: string; cmd: string; args: string[]; skip?: string }[] = [
+const steps: { name: string; cmd: string; args: string[]; env?: NodeJS.ProcessEnv; skip?: string }[] = [
   { name: 'typecheck', cmd: 'npm', args: ['run', 'typecheck'] },
   { name: 'npm test (offline)', cmd: 'npm', args: ['test'] },
   cargo ? { name: 'cargo test (contracts)', ...cargo } : { name: 'cargo test (contracts)', cmd: '', args: [], skip: 'no cargo and no rustup toolchain 1.100.1' },
@@ -22,7 +26,7 @@ for (const s of steps) {
   if (s.skip) { rows.push([s.name, 'SKIP', s.skip]); continue; }
   console.log(`\n=== ${s.name}: ${s.cmd} ${s.args.join(' ')}`);
   const t = Date.now();
-  const r = spawnSync(s.cmd, s.args, { stdio: 'inherit' });
+  const r = spawnSync(s.cmd, s.args, { stdio: 'inherit', env: s.env ?? process.env });
   rows.push([s.name, r.status === 0 ? 'PASS' : 'FAIL', `${((Date.now() - t) / 1000).toFixed(0)} s`]);
 }
 const w = Math.max(...rows.map(([n]) => n.length));
