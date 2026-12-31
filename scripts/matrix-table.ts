@@ -1,4 +1,4 @@
-/** Print the support matrix in docs/evidence/matrix.json as a Markdown table (README) or HTML rows (`--html`, site). */
+/** Print the support matrix in docs/evidence/matrix.json as a Markdown table (docs/MATRIX.md) or HTML rows (`--html`, site). */
 import { readFileSync } from 'node:fs';
 import type { Row } from '../src/probe.ts';
 

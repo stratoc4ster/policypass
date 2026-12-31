@@ -12,7 +12,7 @@ PolicyPass is not a published package: clone the repo and copy what you need.
 | `src/browser-passkey.ts` | an owner passkey from a WebAuthn authenticator (optional) |
 
 Every snippet below is copied from code that runs in `npm run demo` or `npm run demo:approve`, and is covered by the
-test named under it. Only OpenZeppelin smart accounts were tested; see the README's [Limits](../README.md#limits).
+test named under it. Only OpenZeppelin smart accounts were tested; see [Limits](LIMITS.md).
 
 ## 1. Run a facilitator that accepts smart-account payments
 
@@ -35,7 +35,7 @@ environment variables, read in `src/server.ts`; the defaults are `DEFAULT_FEE_PO
 
 The defaults refuse a rule's first payment, which pays rent on the rule's state. To accept it, raise all three, as
 the recorded runs do: `MAX_FEE_STROOPS=1000000 XLM_FEE_SHARE=1 DAILY_PAYER_BUDGET_STROOPS=5000000` (what that costs:
-[setup sponsored](../README.md#setup-sponsored)).
+[setup sponsored](FEES.md#setup-sponsored)).
 
 Tested by: `test/builders.test.ts` ("the facilitator serves the x402 HTTP interface"), `test/fee-policy.test.ts`,
 `test/verify.test.ts`.
