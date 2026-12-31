@@ -25,6 +25,7 @@ function step(text: string) {
   const li = document.createElement('li');
   li.innerHTML = `<span class="what">${text}</span> <span class="res pending">running…</span>`;
   log.append(li);
+  li.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); // the log streams into view as it grows
   const res = li.querySelector('.res') as HTMLElement;
   return (html: string, cls: 'yes' | 'no' | 'info' = 'yes') => { res.className = `res ${cls}`; res.innerHTML = html; };
 }
@@ -35,6 +36,7 @@ const b64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)
 async function createPasskey(): Promise<{ id: ArrayBuffer; publicKey: Buffer }> {
   const cred = (await navigator.credentials.create({ publicKey: {
     rp: { name: 'PolicyPass testnet demo' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: `policypass-demo-${Date.now()}`, displayName: 'PolicyPass testnet demo owner' },
+    // ES256 (P-256) only: OpenZeppelin's webauthn_verifier checks secp256r1 signatures and nothing else.
     challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
     authenticatorSelection: { userVerification: 'required' },
   } })) as PublicKeyCredential | null;
@@ -162,11 +164,12 @@ if (!window.PublicKeyCredential) { start.disabled = true; $('live-status').textC
 start.onclick = async () => {
   start.disabled = true;
   log.innerHTML = '';
-  $('live-status').textContent = 'Running on Stellar testnet; this takes about a minute.';
+  $('live-status').textContent = 'Running on Stellar testnet; this takes about a minute. Steps appear below as they run.';
+  $('live').scrollIntoView({ behavior: 'smooth', block: 'start' });
   const t = Date.now();
   try {
     const result = await run();
-    $('live-status').innerHTML = `<strong class="yes">Done in ${Math.round((Date.now() - t) / 1000)} s.</strong> Every link above is a transaction or contract on testnet, made just now from this page.`;
+    $('live-status').innerHTML = `<strong class="yes">Done in ${Math.round((Date.now() - t) / 1000)} s.</strong> Every link in the steps below is a transaction or contract on testnet, made just now from this page.`;
     document.body.dataset.live = JSON.stringify(result);
   } catch (e) {
     $('live-status').innerHTML = `<strong class="no">Stopped:</strong> ${(e as Error).message}. Testnet or Friendbot may be busy; run it again.`;
