@@ -32,5 +32,9 @@
   },
   "bin": {
     "policypass": "src/cli.ts"
+  },
+  "overrides": {
+    "axios": "1.23.0",
+    "ws": "8.23.4"
   }
 }
