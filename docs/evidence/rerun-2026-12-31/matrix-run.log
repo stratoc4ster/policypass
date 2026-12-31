@@ -1,0 +1,98 @@
+
+> policypass@0.1.0 matrix
+> node src/matrix.ts
+
+setup: funding throwaway keys with Friendbot
+setup: deploying OpenZeppelin verifiers and policies, and the test fixtures
+setup: creating an OpenZeppelin smart account
+setup: adding rule "ed25519"
+setup: adding rule "spending limit"
+setup: adding rule "secp256r1"
+setup: adding rule "2-of-2"
+setup: adding rule "loud fixture"
+setup: adding rule "heavy fixture"
+setup: CAP-85: a fleet contract publishes the smart account code under a tag and deploys an account that runs it
+CAP-85 account CDWMZJTVMNLZMTVZLC3B7WD7TAQPMCM4HTQYHQPGK5YCYZBDI6VTJ4SZ executable on the ledger: external_ref
+CAP-85 account, unmodified x402 client: failed: SimulationFailedError: Stellar simulation failed with error message: HostError: Error(Context, InternalError)
+
+== stock @x402/stellar 2.35.0 (default 50,000-stroop fee ceiling) (http://127.0.0.1:62633) ==
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled b8f15b9186e1f50fde2303e4fd852d110c1a06ca116ee4c2b12ac7e1195b36a9 (fee 10417 stroops)
+FAIL  honest  smart account, ed25519 signer                         expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 466266 stroops exceeds ceiling 50000 stroops)
+FAIL  honest  smart account, ed25519 + spending_limit policy        expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 944727 stroops exceeds ceiling 50000 stroops)
+FAIL  honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 498238 stroops exceeds ceiling 50000 stroops)
+FAIL  honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 936754 stroops exceeds ceiling 50000 stroops)
+FAIL  honest  smart account deployed as a CAP-85 external ref *     expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 429906 stroops exceeds ceiling 50000 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 620793 stroops exceeds ceiling 50000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 8241223 stroops exceeds ceiling 50000 stroops)
+
+compatibility: 1/6 honest payments accepted · safety: 5/5 tampered payments refused
+
+== PolicyPass, default fee policy (100,000 stroops per payment), first payments, verify only (http://127.0.0.1:62673) ==
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS
+FAIL  honest  smart account, ed25519 signer                         expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 466268 stroops exceeds ceiling 100000 stroops)
+FAIL  honest  smart account, ed25519 + spending_limit policy        expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 944728 stroops exceeds ceiling 100000 stroops)
+FAIL  honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 498240 stroops exceeds ceiling 100000 stroops)
+FAIL  honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 936758 stroops exceeds ceiling 100000 stroops)
+FAIL  honest  smart account deployed as a CAP-85 external ref *     expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 429908 stroops exceeds ceiling 100000 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 620795 stroops exceeds ceiling 100000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 8241224 stroops exceeds ceiling 100000 stroops)
+
+compatibility: 1/6 honest payments accepted · safety: 5/5 tampered payments refused
+
+== PolicyPass, fee policy 1,000,000 stroops per payment (setup sponsored), first payments (http://127.0.0.1:62698) ==
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled f651e2fdecf0650693488409431502b6aa660c63506c8a3e140c7dd605d091fc (fee 10417 stroops)
+ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 705f58e1911037a67881105f2e7e5e7ef54cc567941e202e03441642b9a666fa (fee 402495 stroops)
+ok    honest  smart account, ed25519 + spending_limit policy        expect pass    PASS  settled 52b7b42ddf374abd020b68daaccfc1043aa6d7039251c377420f978b78a942f4 (fee 818855 stroops)
+ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled 6e6e5ceac66fbe23fd210431be76615732de0f131d547b359b2b1411e430cfe7 (fee 430502 stroops)
+ok    honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    PASS  settled cd5b6d6ed699f0f6fe99a4a033d42c15cd8287d093ab8d9b981f2adebeaac4e7 (fee 811862 stroops)
+ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled 7dfad54c0c4b86df5961d09292b1d369f4c97994e1c2c5c9ba2bf7fd1eed97a3 (fee 370900 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE value_event_from_other_contract
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 8241236 stroops exceeds ceiling 1000000 stroops)
+
+compatibility: 6/6 honest payments accepted · safety: 5/5 tampered payments refused
+
+== PolicyPass, default fee policy (100,000 stroops per payment), next payments (http://127.0.0.1:62673) ==
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled 78ccf2099abbcd827aef8c638b36dfba8580e01f188266f96389f5fe114557a8 (fee 10417 stroops)
+ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 26dcb2611d186fca61ba9a3d73dc3aa79662c16017a8f2bf8ce542d0fa097b7f (fee 11120 stroops)
+ok    honest  smart account, ed25519 + spending_limit policy        expect pass    PASS  settled 7bb1aff59bafa4069a4cb26805107d16a2d8f6d3170dd462876cd3c64cd23387 (fee 83622 stroops)
+ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled 84986f063e59adbc0607745163eaf76932162baeb8283d0c822333170a897703 (fee 12676 stroops)
+ok    honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    PASS  settled 83bd89aeade7a6aee5f63a30426384b2576032143024e967deb59d9d413817a9 (fee 14615 stroops)
+ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled c0a0ad035519baa32ee491b0ba73e90aec79a9a769dbb5b5f23bbc3718eb36a2 (fee 11271 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 619659 stroops exceeds ceiling 100000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 8225395 stroops exceeds ceiling 100000 stroops)
+
+compatibility: 6/6 honest payments accepted · safety: 5/5 tampered payments refused
+
+== stock @x402/stellar 2.35.0 (default 50,000-stroop fee ceiling), next payments (http://127.0.0.1:62633) ==
+ok    honest  classic account (G..., ed25519)                       expect pass    PASS  settled 5124a14cf34939c8685f9aeda03da1fb2bc9dce70be74a482f21de7e852fcf36 (fee 10417 stroops)
+ok    honest  smart account, ed25519 signer                         expect pass    PASS  settled 241ee285d9bd17ead810e716306345a0d2411dfcd71e7ebade64cd3ca0069ed5 (fee 11120 stroops)
+FAIL  honest  smart account, ed25519 + spending_limit policy        expect pass    REFUSE fee_exceeds_maximum (simulation-derived fee 99254 stroops exceeds ceiling 50000 stroops)
+ok    honest  smart account, passkey (WebAuthn secp256r1) signer    expect pass    PASS  settled db5a5a0724c84c856aa1c17a387b5168d5ecdb47f92efc2fa31388e1f4976e0a (fee 12676 stroops)
+FAIL  honest  smart account, 2-of-2 multisig (simple_threshold)     expect pass    REFUSE event_not_transfer
+ok    honest  smart account deployed as a CAP-85 external ref *     expect pass    PASS  settled 14d62b87861784ec4301b182d0ef26b241ca7b231316b49567624ce219b59578 (fee 11271 stroops)
+ok    tamper  checked against a higher amount                       expect refuse  REFUSE wrong_amount
+ok    tamper  checked against another payee                         expect refuse  REFUSE wrong_recipient
+  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)
+ok    tamper  amount changed after the payer signed                 expect refuse  REFUSE simulation_failed
+ok    tamper  a policy emits its own transfer event                 expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 619666 stroops exceeds ceiling 50000 stroops)
+ok    tamper  a policy writes 32 KiB per payment (fee griefing)     expect refuse  REFUSE fee_exceeds_maximum (simulation-derived fee 8225403 stroops exceeds ceiling 50000 stroops)
+
+compatibility: 4/6 honest payments accepted · safety: 5/5 tampered payments refused
+
+Wrote docs/evidence/probe-*.txt and matrix.json

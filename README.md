@@ -7,8 +7,24 @@ other smart-account implementation was tested.
 
 Site: <https://stratoc4ster.github.io/policypass/> · Repo: <https://github.com/stratoc4ster/policypass>
 
-Agents should pay from smart accounts: a passkey, a multisig, a spending limit, keys that can't drain the account.
-The stock `@x402/stellar` facilitator refuses most of those payments, so the safest wallets are the ones that can't pay.
+**Why.** Agents should pay from smart accounts: a passkey, a multisig, a spending limit, keys that can't drain the
+account. The stock `@x402/stellar` facilitator refuses most of those payments, so the safest wallets are the ones that
+can't pay.
+
+**Proof, on Stellar testnet:**
+
+- **Matrix** (`npm run matrix`, [below](#the-support-matrix-live-on-stellar-testnet),
+  [`matrix.json`](docs/evidence/matrix.json)): the stock facilitator accepts 1/6 wallets' first payments and 4/6 of
+  their next ones. PolicyPass accepts 6/6 next payments under its default fee policy and 6/6 first payments with setup
+  sponsored; under the default policy it refuses 5/6 first payments on fee, by design. Both refuse 5/5 tampered
+  payments.
+- **Reproduced** from a fresh clone on Dec 31: all 55 cells had the same outcome and reason; settled fees were 0 to
+  4.7% higher ([`rerun-2026-12-31/`](docs/evidence/rerun-2026-12-31/)).
+- **The limit still holds** (`npm run demo`, [below](#the-x402-http-flow-end-to-end-npm-run-demo)): an agent pays an
+  x402 paywall from a wallet with a 2 XLM daily `spending_limit`, and the wallet refuses a 1.9 XLM purchase that would
+  break the limit while paying a 1.7 XLM one.
+- **Tests:** `npm test` (offline: the event rule, the fee policy, every refusal path) and `cargo test` (each policy's
+  allow and deny path through the smart account's real `__check_auth`) run in CI.
 
 ## The support matrix, live on Stellar testnet
 
@@ -55,14 +71,20 @@ Logs and full probe outputs: [`docs/evidence/`](docs/evidence/).
 
 ## Run it
 
-Needs Node 22.18+. Everything runs on Stellar testnet with throwaway Friendbot keys.
+Needs Node 22.18+ and network access to Stellar testnet. Everything runs with throwaway Friendbot keys; no account,
+key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 
 ```bash
 npm install
-npm test                                       # offline: event rule, fee policy, passkey signer
-npm run matrix                                 # ~10 min: the table above, written to docs/evidence/ (needs nothing else)
+npm test                                       # offline, ~2 s: event rule, fee policy, every refusal path, passkey signer
+npm run demo                                   # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
+npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
 
-# A facilitator needs a funded testnet key, because it pays the fees:
+# Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
+# account's real __check_auth with a real Ed25519 signature.
+cargo test
+
+# A facilitator needs a funded testnet key, because it pays the fees. With the stellar CLI (tested with 30.0.1):
 stellar keys generate pp --network testnet --fund
 export FACILITATOR_SECRET=$(stellar keys secret pp)
 npm run facilitator                            # PolicyPass on :4021 (npm run facilitator -- --stock: the stock one)
@@ -130,22 +152,26 @@ shared store with reservations.
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 
-An OpenZeppelin smart account ([`CCN4KJQ3…`](https://stellar.expert/explorer/testnet/contract/CCN4KJQ3MWEK7SIMDDB3NHHRWYER3HQMGJSBJTEYLWLOMVJ7N5TPJWCA))
-gives an agent key a rule on XLM with OpenZeppelin's stock `spending_limit`, 2 XLM a day
-([rule](https://stellar.expert/explorer/testnet/tx/a86f4aeaccf0a4a021e634e944dd089f5ab4726c6e36ba6a6b1c46e8910474b5)).
-The agent buys an HTTP resource for 0.1 XLM with the unmodified `@x402/fetch` client, behind the unmodified
-`@x402/express` middleware.
+One command, no keys or config, about 3 minutes on testnet. An OpenZeppelin smart account
+([`CBEX4CIJ…`](https://stellar.expert/explorer/testnet/contract/CBEX4CIJROCSGPUZECOXAYVOKF5R3VAD22YU3RQ2LVDRG3D3GGSQTFRL)) gives an agent key a rule on XLM with
+OpenZeppelin's stock `spending_limit`, 2 XLM a day ([rule](https://stellar.expert/explorer/testnet/tx/fa0036d98b7f9193bb1f0dd0ceb58338565c88081857a6c020819f885ec97483)). The agent buys HTTP resources with the
+unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middleware.
 
-| Facilitator | Result |
+| Step | Result |
 |---|---|
-| stock `@x402/stellar` 2.35.0 | refused: `fee_exceeds_maximum` (848,425 stroops simulated, ceiling 50,000) |
-| stock, fee ceiling removed | refused: `event_not_transfer` (the policy's event) |
-| PolicyPass, default fee policy, first payment | refused (HTTP 402): the fee is over the 100,000-stroop default |
-| PolicyPass, setup sponsored (bound raised to 1,000,000) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/7078880fb1715ee3753d3183d4a88504d1a7b3dc08751978fc159377fa7ec518); fee 735,107 stroops |
-| PolicyPass, default fee policy, second payment | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/25ff5ef44995d917a7491212fa856f2694adb5dc026fdfd74b6792bbdda30129); fee 76,319 stroops |
+| 0.1 XLM, stock `@x402/stellar` 2.35.0 | refused: `fee_exceeds_maximum` (945,965 stroops simulated, ceiling 50,000) |
+| 0.1 XLM, stock, fee ceiling removed | refused: `event_not_transfer` (the policy's event) |
+| 0.1 XLM, PolicyPass, default fee policy, first payment | refused (HTTP 402): the fee is over the 100,000-stroop default |
+| 0.1 XLM, PolicyPass, setup sponsored (bound raised to 1,000,000) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/d1fa67683a9b92ecd83f33ee89a28bee97647ef8ec336828236b5b66813607f2); fee 819,922 stroops |
+| 0.1 XLM, PolicyPass, default fee policy, second payment | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/8201762cff458373e0083840b6a5745af42ea0a077fdb9e0bbc2f1f2c1cd45b3); fee 83,622 stroops |
+| 1.9 XLM, with 0.2 of the 2 XLM spent today | not paid: the account's `spending_limit` refuses to authorize it, so the client can't build the payment (`Error(Auth, InvalidAction)` in simulation) |
+| 1.7 XLM, a moment later (control: fits under the limit) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/93456606970d0a4ca6aada4965a312271752d905ecf72bec1bbde74fc7c8f8f5); fee 83,526 stroops |
 
 The first payment of a new rule writes the policy's state, so it costs about ten times more than the ones after it.
-The whole run is in [`demo-run.json`](demo-run.json).
+The last two rows are the point of a policy wallet: the agent pays x402 from it, and the owner's limit still holds.
+The account holds 4.8 XLM at that moment, so the balance is not what stops the 1.9 XLM payment; the 1.7 XLM control
+shows the line is the limit. The run is in [`demo-run.json`](demo-run.json), and its console output in
+[`docs/evidence/demo-run.log`](docs/evidence/demo-run.log).
 
 `npm run test:live` then sends tampered payments to `/verify` over HTTP. Each is refused: checked against a higher
 amount (`wrong_amount`), against another payee (`wrong_recipient`), a transaction whose amount was changed after

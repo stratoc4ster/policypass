@@ -1,0 +1,627 @@
+{
+ "at": "2026-12-31T02:29:56.486Z",
+ "network": "stellar:testnet",
+ "rpc": "https://soroban-testnet.stellar.org",
+ "matrixPolicy": {
+  "maxFeeStroops": 1000000,
+  "xlmFeeShare": 1,
+  "dailyPayerBudgetStroops": 5000000
+ },
+ "contracts": {
+  "account": "CBIYL4TDAHYP7QJUTRT7R7EQOOFWAAZ42P2MOFZJIUNNQ24EPBSKMB6W",
+  "capAccount": "CDWMZJTVMNLZMTVZLC3B7WD7TAQPMCM4HTQYHQPGK5YCYZBDI6VTJ4SZ",
+  "fleet": "CDFKNNZYPBPXEDSVC77TAMZ2HKSI3V7E7JDNKOUZIA36MPFDIA4LSHNA",
+  "ed25519Verifier": "CA3C6KGQLCDG5EQ5QBETLMSSY7D7NIRZT3EGK5GADTD7AROZ3L3ORHNT",
+  "p256Verifier": "CDWT4M2KEGICWWHECW2X72HP2HCFE2I4Z3NDU6DU4BXN4AXAUE6MPFX5",
+  "spendingLimit": "CBBMXMPVONLMVUMG5HTLB63FZARUJLIKPKNTZZIHOHIU4KV6WWVGYDJ7",
+  "simpleThreshold": "CAJ34DMWRCQTFL6DXN2A5KCU2KJ2OTSWWRBRIMY5TEZHXVQPSZ2F65HB",
+  "loudPolicy": "CB6CCEQ6EGFGN4HD7LF7ZFZTKOQZ3APFNHNVLAQZIMMAZKIV3FIJK74T",
+  "heavyPolicy": "CCZTJRJUAT7D7CYKWRWQVMVX5Y3L35U4SCV3SQEQG5X7CCQMUDYXBSIU"
+ },
+ "cap85Executable": "external_ref",
+ "cap85UnmodifiedClient": "failed: SimulationFailedError: Stellar simulation failed with error message: HostError: Error(Context, InternalError)",
+ "txs": {
+  "rule:ed25519": "e83f9c9a45415b2bb7bba20791d08cf481b1caeaa2cd3f366f87257cb33d0cc1",
+  "rule:spending limit": "299968dd5508ae839af0d9ac67afe586aedf5d15dbcbc22f22146776a5736968",
+  "rule:secp256r1": "6ade80e1d7142b4ea6ed89bffedab352b71d60023e2297dd80a201a40e41ca16",
+  "rule:2-of-2": "3e17a1ba20a598d8f85557ea5dea267966d0c3d9d0e7e62f14c19c3ff0fb903e",
+  "rule:loud fixture": "5eec2eb6d3384143ab53aa53ac2eb3e365fa6a1013124397a02b1e1340978895",
+  "rule:heavy fixture": "89b4dd89c9d01a8babee022f183ce64c3daa82d1bbcf104eb629e86a4c58df71",
+  "cap85 publish": "1829e8206db4384904fcff19c260c4373fef5dc9c66496524688cd5f4757d80a",
+  "cap85 deploy": "27d99bea39cd32245bd8f222da078d78d42654fc73733f9a97f025d7305d193a"
+ },
+ "results": {
+  "stock": [
+   {
+    "id": "classic",
+    "group": "honest",
+    "label": "classic account (G..., ed25519)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "b8f15b9186e1f50fde2303e4fd852d110c1a06ca116ee4c2b12ac7e1195b36a9",
+     "feeStroops": 10417
+    }
+   },
+   {
+    "id": "smart-ed25519",
+    "group": "honest",
+    "label": "smart account, ed25519 signer",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 466266 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "smart-spending-limit",
+    "group": "honest",
+    "label": "smart account, ed25519 + spending_limit policy",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 944727 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "smart-passkey",
+    "group": "honest",
+    "label": "smart account, passkey (WebAuthn secp256r1) signer",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 498238 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "smart-multisig",
+    "group": "honest",
+    "label": "smart account, 2-of-2 multisig (simple_threshold)",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 936754 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "smart-cap85",
+    "group": "honest",
+    "label": "smart account deployed as a CAP-85 external ref *",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 429906 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "wrong-amount",
+    "group": "tamper",
+    "label": "checked against a higher amount",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_amount"
+   },
+   {
+    "id": "wrong-recipient",
+    "group": "tamper",
+    "label": "checked against another payee",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_recipient"
+   },
+   {
+    "id": "changed-after-signing",
+    "group": "tamper",
+    "label": "amount changed after the payer signed",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_simulation_failed"
+   },
+   {
+    "id": "value-event-other-contract",
+    "group": "tamper",
+    "label": "a policy emits its own transfer event",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 620793 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "fee-too-high",
+    "group": "tamper",
+    "label": "a policy writes 32 KiB per payment (fee griefing)",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 8241223 stroops exceeds ceiling 50000 stroops"
+   }
+  ],
+  "policypass-default-first": [
+   {
+    "id": "classic",
+    "group": "honest",
+    "label": "classic account (G..., ed25519)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true
+   },
+   {
+    "id": "smart-ed25519",
+    "group": "honest",
+    "label": "smart account, ed25519 signer",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 466268 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "smart-spending-limit",
+    "group": "honest",
+    "label": "smart account, ed25519 + spending_limit policy",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 944728 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "smart-passkey",
+    "group": "honest",
+    "label": "smart account, passkey (WebAuthn secp256r1) signer",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 498240 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "smart-multisig",
+    "group": "honest",
+    "label": "smart account, 2-of-2 multisig (simple_threshold)",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 936758 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "smart-cap85",
+    "group": "honest",
+    "label": "smart account deployed as a CAP-85 external ref *",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 429908 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "wrong-amount",
+    "group": "tamper",
+    "label": "checked against a higher amount",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_amount"
+   },
+   {
+    "id": "wrong-recipient",
+    "group": "tamper",
+    "label": "checked against another payee",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_recipient"
+   },
+   {
+    "id": "changed-after-signing",
+    "group": "tamper",
+    "label": "amount changed after the payer signed",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_simulation_failed"
+   },
+   {
+    "id": "value-event-other-contract",
+    "group": "tamper",
+    "label": "a policy emits its own transfer event",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 620795 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "fee-too-high",
+    "group": "tamper",
+    "label": "a policy writes 32 KiB per payment (fee griefing)",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 8241224 stroops exceeds ceiling 100000 stroops"
+   }
+  ],
+  "policypass-setup-sponsored": [
+   {
+    "id": "classic",
+    "group": "honest",
+    "label": "classic account (G..., ed25519)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "f651e2fdecf0650693488409431502b6aa660c63506c8a3e140c7dd605d091fc",
+     "feeStroops": 10417
+    }
+   },
+   {
+    "id": "smart-ed25519",
+    "group": "honest",
+    "label": "smart account, ed25519 signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "705f58e1911037a67881105f2e7e5e7ef54cc567941e202e03441642b9a666fa",
+     "feeStroops": 402495
+    }
+   },
+   {
+    "id": "smart-spending-limit",
+    "group": "honest",
+    "label": "smart account, ed25519 + spending_limit policy",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "52b7b42ddf374abd020b68daaccfc1043aa6d7039251c377420f978b78a942f4",
+     "feeStroops": 818855
+    }
+   },
+   {
+    "id": "smart-passkey",
+    "group": "honest",
+    "label": "smart account, passkey (WebAuthn secp256r1) signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "6e6e5ceac66fbe23fd210431be76615732de0f131d547b359b2b1411e430cfe7",
+     "feeStroops": 430502
+    }
+   },
+   {
+    "id": "smart-multisig",
+    "group": "honest",
+    "label": "smart account, 2-of-2 multisig (simple_threshold)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "cd5b6d6ed699f0f6fe99a4a033d42c15cd8287d093ab8d9b981f2adebeaac4e7",
+     "feeStroops": 811862
+    }
+   },
+   {
+    "id": "smart-cap85",
+    "group": "honest",
+    "label": "smart account deployed as a CAP-85 external ref *",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "7dfad54c0c4b86df5961d09292b1d369f4c97994e1c2c5c9ba2bf7fd1eed97a3",
+     "feeStroops": 370900
+    }
+   },
+   {
+    "id": "wrong-amount",
+    "group": "tamper",
+    "label": "checked against a higher amount",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_amount"
+   },
+   {
+    "id": "wrong-recipient",
+    "group": "tamper",
+    "label": "checked against another payee",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_recipient"
+   },
+   {
+    "id": "changed-after-signing",
+    "group": "tamper",
+    "label": "amount changed after the payer signed",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_simulation_failed"
+   },
+   {
+    "id": "value-event-other-contract",
+    "group": "tamper",
+    "label": "a policy emits its own transfer event",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_value_event_from_other_contract"
+   },
+   {
+    "id": "fee-too-high",
+    "group": "tamper",
+    "label": "a policy writes 32 KiB per payment (fee griefing)",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 8241236 stroops exceeds ceiling 1000000 stroops"
+   }
+  ],
+  "policypass-default-next": [
+   {
+    "id": "classic",
+    "group": "honest",
+    "label": "classic account (G..., ed25519)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "78ccf2099abbcd827aef8c638b36dfba8580e01f188266f96389f5fe114557a8",
+     "feeStroops": 10417
+    }
+   },
+   {
+    "id": "smart-ed25519",
+    "group": "honest",
+    "label": "smart account, ed25519 signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "26dcb2611d186fca61ba9a3d73dc3aa79662c16017a8f2bf8ce542d0fa097b7f",
+     "feeStroops": 11120
+    }
+   },
+   {
+    "id": "smart-spending-limit",
+    "group": "honest",
+    "label": "smart account, ed25519 + spending_limit policy",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "7bb1aff59bafa4069a4cb26805107d16a2d8f6d3170dd462876cd3c64cd23387",
+     "feeStroops": 83622
+    }
+   },
+   {
+    "id": "smart-passkey",
+    "group": "honest",
+    "label": "smart account, passkey (WebAuthn secp256r1) signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "84986f063e59adbc0607745163eaf76932162baeb8283d0c822333170a897703",
+     "feeStroops": 12676
+    }
+   },
+   {
+    "id": "smart-multisig",
+    "group": "honest",
+    "label": "smart account, 2-of-2 multisig (simple_threshold)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "83bd89aeade7a6aee5f63a30426384b2576032143024e967deb59d9d413817a9",
+     "feeStroops": 14615
+    }
+   },
+   {
+    "id": "smart-cap85",
+    "group": "honest",
+    "label": "smart account deployed as a CAP-85 external ref *",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "c0a0ad035519baa32ee491b0ba73e90aec79a9a769dbb5b5f23bbc3718eb36a2",
+     "feeStroops": 11271
+    }
+   },
+   {
+    "id": "wrong-amount",
+    "group": "tamper",
+    "label": "checked against a higher amount",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_amount"
+   },
+   {
+    "id": "wrong-recipient",
+    "group": "tamper",
+    "label": "checked against another payee",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_recipient"
+   },
+   {
+    "id": "changed-after-signing",
+    "group": "tamper",
+    "label": "amount changed after the payer signed",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_simulation_failed"
+   },
+   {
+    "id": "value-event-other-contract",
+    "group": "tamper",
+    "label": "a policy emits its own transfer event",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 619659 stroops exceeds ceiling 100000 stroops"
+   },
+   {
+    "id": "fee-too-high",
+    "group": "tamper",
+    "label": "a policy writes 32 KiB per payment (fee griefing)",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 8225395 stroops exceeds ceiling 100000 stroops"
+   }
+  ],
+  "stock-next": [
+   {
+    "id": "classic",
+    "group": "honest",
+    "label": "classic account (G..., ed25519)",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "5124a14cf34939c8685f9aeda03da1fb2bc9dce70be74a482f21de7e852fcf36",
+     "feeStroops": 10417
+    }
+   },
+   {
+    "id": "smart-ed25519",
+    "group": "honest",
+    "label": "smart account, ed25519 signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "241ee285d9bd17ead810e716306345a0d2411dfcd71e7ebade64cd3ca0069ed5",
+     "feeStroops": 11120
+    }
+   },
+   {
+    "id": "smart-spending-limit",
+    "group": "honest",
+    "label": "smart account, ed25519 + spending_limit policy",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 99254 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "smart-passkey",
+    "group": "honest",
+    "label": "smart account, passkey (WebAuthn secp256r1) signer",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "db5a5a0724c84c856aa1c17a387b5168d5ecdb47f92efc2fa31388e1f4976e0a",
+     "feeStroops": 12676
+    }
+   },
+   {
+    "id": "smart-multisig",
+    "group": "honest",
+    "label": "smart account, 2-of-2 multisig (simple_threshold)",
+    "expect": "pass",
+    "got": "refuse",
+    "ok": false,
+    "reason": "invalid_exact_stellar_payload_event_not_transfer"
+   },
+   {
+    "id": "smart-cap85",
+    "group": "honest",
+    "label": "smart account deployed as a CAP-85 external ref *",
+    "expect": "pass",
+    "got": "pass",
+    "ok": true,
+    "settle": {
+     "success": true,
+     "transaction": "14d62b87861784ec4301b182d0ef26b241ca7b231316b49567624ce219b59578",
+     "feeStroops": 11271
+    }
+   },
+   {
+    "id": "wrong-amount",
+    "group": "tamper",
+    "label": "checked against a higher amount",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_amount"
+   },
+   {
+    "id": "wrong-recipient",
+    "group": "tamper",
+    "label": "checked against another payee",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_wrong_recipient"
+   },
+   {
+    "id": "changed-after-signing",
+    "group": "tamper",
+    "label": "amount changed after the payer signed",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_simulation_failed"
+   },
+   {
+    "id": "value-event-other-contract",
+    "group": "tamper",
+    "label": "a policy emits its own transfer event",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 619666 stroops exceeds ceiling 50000 stroops"
+   },
+   {
+    "id": "fee-too-high",
+    "group": "tamper",
+    "label": "a policy writes 32 KiB per payment (fee griefing)",
+    "expect": "refuse",
+    "got": "refuse",
+    "ok": true,
+    "reason": "invalid_exact_stellar_payload_fee_exceeds_maximum",
+    "message": "simulation-derived fee 8225403 stroops exceeds ceiling 50000 stroops"
+   }
+  ]
+ }
+}

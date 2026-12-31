@@ -85,7 +85,7 @@
 <p>It speaks the standard facilitator API (<code>/supported</code>, <code>/verify</code>, <code>/settle</code>), so unmodified x402 clients and servers work with it.</p>
 
 <h2>The x402 HTTP flow, end to end</h2>
-<p class="small" id="run-meta">A smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys an HTTP resource for 0.1 XLM with the unmodified x402 fetch client, behind the unmodified Express middleware.</p>
+<p class="small" id="run-meta"><code>npm run demo</code>, one command: a smart account with OpenZeppelin's stock <code>spending_limit</code> (2 XLM a day) buys HTTP resources with the unmodified x402 fetch client, behind the unmodified Express middleware. Then it tries to spend past its limit.</p>
 <table>
   <thead><tr><th>Facilitator</th><th>Result</th></tr></thead>
   <tbody id="run">
@@ -94,6 +94,8 @@
     <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state (fee over 100,000 stroops)</td></tr>
     <tr><td>PolicyPass, setup sponsored</td><td class="yes">Paid</td></tr>
     <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid</td></tr>
+    <tr><td>1.9 XLM, with 0.2 of 2 XLM spent today</td><td class="no">Not paid: the account's spending_limit refuses to authorize it</td></tr>
+    <tr><td>1.7 XLM, a moment later (fits the limit)</td><td class="yes">Paid</td></tr>
   </tbody>
 </table>
 <p class="small">Tampered payments are refused by <code>/verify</code> over HTTP: a higher amount, another payee, a transaction changed after signing, and a policy that emits a transfer event of its own (<code>npm run test:live</code>).</p>
@@ -101,9 +103,11 @@
 <h2>Run it</h2>
 <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
 npm install
+npm run demo                             # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
 npm run matrix                           # the support matrix, on testnet, with throwaway keys
 npm run probe -- http://localhost:4021   # probe any x402 facilitator
-npm test                                 # offline tests</code></pre>
+npm test                                 # offline tests
+cargo test                               # contract tests: each policy's allow and deny path</code></pre>
 <p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> (a funded testnet key: <code>stellar keys generate pp --network testnet --fund</code>) (or the Dockerfile) and point an x402 resource server at <code>http://localhost:4021</code>.</p>
 
 <h2>Limits</h2>
@@ -131,7 +135,9 @@ npm test                                 # offline tests</code></pre>
       <tr><td>Stock, fee ceiling removed</td><td class="no">Refused: <code>event_not_transfer</code> (the policy's event)</td></tr>
       <tr><td>PolicyPass, default fee policy, first payment</td><td class="no">Refused: the rule's first payment writes the policy's state; ${n(fee(d.policyPassDefaultVerify.invalidMessage))} stroops is over the 100,000 default</td></tr>
       <tr><td>PolicyPass, setup sponsored (bound 1,000,000)</td><td class="yes">Paid ${tx(p.setupSponsored.transaction)}, fee ${n(p.setupSponsored.feeStroops)} stroops</td></tr>
-      <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid ${tx(p.defaultPolicy.transaction)}, fee ${n(p.defaultPolicy.feeStroops)} stroops</td></tr>`;
+      <tr><td>PolicyPass, default fee policy, second payment</td><td class="yes">Paid ${tx(p.defaultPolicy.transaction)}, fee ${n(p.defaultPolicy.feeStroops)} stroops</td></tr>` + (d.spendingLimit ? `
+      <tr><td>1.9 XLM, with 0.2 of 2 XLM spent today</td><td class="no">Not paid: the account's spending_limit refuses to authorize it, so the client can't build the payment</td></tr>
+      <tr><td>1.7 XLM, a moment later (fits the limit)</td><td class="yes">Paid ${tx(d.spendingLimit.underLimit.transaction)}, fee ${n(d.spendingLimit.underLimit.feeStroops)} stroops</td></tr>` : '');
     document.getElementById('run-meta').innerHTML += ` Recorded ${d.at.slice(0, 10)}: <a href="https://stellar.expert/explorer/testnet/contract/${d.account}">the account</a>, <a href="https://stellar.expert/explorer/testnet/tx/${d.ruleTx}">its agent rule</a>.`;
   }).catch(() => {});
 </script>
