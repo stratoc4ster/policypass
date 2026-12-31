@@ -54,7 +54,7 @@ and to PolicyPass, and settled when accepted. A wallet's *first payment* through
   wallet's first payment on fee, by design: the facilitator pays every fee, and a new rule's first payment costs 10 to
   50 times more than the next ones.
   With setup sponsored (column 4, fee bound raised to 1,000,000 stroops) it pays all six, and with the default policy
-  it pays every wallet's next payment (column 5). It refuses all five tampered payments in every run.
+  it pays all six wallets' next payments (column 5). It refuses all five tampered payments in every run.
 - **Safety rows.** With the default fee bounds, the two malicious policies are refused on fee, as by the stock
   facilitator. The event rule is the backstop once fees are sponsored: in column 4 the policy that emits its own
   `transfer` is refused as `value_event_from_other_contract`.
@@ -141,7 +141,7 @@ a payer make it spend more on fees than the payment is worth. All three bounds a
 | fee as a share of an XLM payment | 0.5 (half its value) | `XLM_FEE_SHARE` |
 | fees one payer may cost per UTC day | 1,000,000 stroops (0.1 XLM) | `DAILY_PAYER_BUDGET_STROOPS` |
 
-The trade-off: the defaults let every wallet's ongoing payments through (11,000 to 81,000 stroops in the matrix) but
+The trade-off: the defaults let all six tested wallets' ongoing payments through (11,000 to 81,000 stroops in the matrix) but
 refuse a new rule's first payment, which pays rent on the rule's state (350,000 to 790,000 stroops): OpenZeppelin's
 smart account extends every entry it reads to 30 days, and a spending limit also writes its first record. An operator who wants new rules to pay from the first call
 raises `MAX_FEE_STROOPS` and accepts sponsoring that setup; one who doesn't leaves the default, and the account owner
