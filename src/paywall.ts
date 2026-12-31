@@ -16,8 +16,10 @@ import { type RuleKey, RPC_URL, server, type Wallet, XLM } from './stellar.ts';
 
 export const network = 'stellar:testnet' as const;
 
-const listen = async (s: { listen(p: number): Server }) => {
-  const h = s.listen(0);
+// Bind 127.0.0.1, the address the URLs use: with the default dual-stack bind, another process holding 127.0.0.1 on the
+// same port number would get the requests.
+const listen = async (s: { listen(p: number, host: string): Server }) => {
+  const h = s.listen(0, '127.0.0.1');
   await new Promise((r) => h.once('listening', r));
   h.unref();
   return (h.address() as AddressInfo).port;

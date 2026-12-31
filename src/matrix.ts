@@ -17,7 +17,7 @@ import { executableKind, setupWallets } from './wallets.ts';
 const listen = async (stock: boolean, feePolicy: Partial<FeePolicy> = {}) => {
   const key = Keypair.random();
   await fund(key);
-  const s = facilitatorServer(key.secret(), feePolicy, { stock }).listen(0);
+  const s = facilitatorServer(key.secret(), feePolicy, { stock }).listen(0, '127.0.0.1'); // the URL below is 127.0.0.1, so bind exactly that
   await new Promise((r) => s.once('listening', r));
   s.unref();
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;

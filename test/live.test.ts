@@ -29,7 +29,7 @@ before(async () => {
   limited = (await addAgentRule(ownerKey, payer, Keypair.random(), 'limited', spendingLimit, struct({ spending_limit: i128(2n * UNIT), period_ledgers: u32(DAY) }))).key;
   loud = (await addAgentRule(ownerKey, payer, Keypair.random(), 'loud', loudPolicy, xdr.ScVal.scvVoid())).key;
   // A generous fee policy, so every refusal below is about the payment itself, not its fee.
-  const srv = facilitatorServer(facilitatorKey.secret(), { maxFeeStroops: 2_000_000, xlmFeeShare: 10, dailyPayerBudgetStroops: 10_000_000 }).listen(0);
+  const srv = facilitatorServer(facilitatorKey.secret(), { maxFeeStroops: 2_000_000, xlmFeeShare: 10, dailyPayerBudgetStroops: 10_000_000 }).listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
   url = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
   close = () => srv.close();
