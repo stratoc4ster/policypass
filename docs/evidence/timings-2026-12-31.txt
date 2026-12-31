@@ -1,0 +1,5 @@
+# Wall-clock times, Dec 31, 2026 (macOS arm64), from `time npm run ...`; earlier runs in the README header (5f55f06, 09:55 CST)
+verify, Rust already built:  npm run verify  5.47s user 2.41s system 15% cpu 50.995 total
+verify, cold Rust build:     npm run verify  79.43s user 16.57s system 120% cpu 1:19.81 total
+demo:approve:                npm run demo:approve  1.63s user 0.39s system 3% cpu 51.225 total
+test:site:                   npm run test:site  3.56s user 0.95s system 7% cpu 57.446 total

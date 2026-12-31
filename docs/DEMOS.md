@@ -7,16 +7,16 @@ key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 
 ```bash
 npm ci
-npm run verify                                 # 78 s: typecheck, npm test, cargo test (if installed), live demo, PASS/FAIL table
+npm run verify                                 # 1–2 min (51–80 s): typecheck, npm test, cargo test (if installed), live demo, PASS/FAIL table
 npm test                                       # offline, 4 s: event rule, fee policy, every refusal path, passkey signer
                                                #   (npm test lists 6 live tests as skipped; npm run test:live runs them)
-npm run demo                                   # 44 s: an agent pays an x402 paywall from a spending-limit wallet
+npm run demo                                   # 44–47 s: an agent pays an x402 paywall from a spending-limit wallet
                                                #   (writes .policypass/demo-run.json; --record refreshes the committed one)
-npm run demo:approve                           # 53 s: over the limit, the owner approves with a passkey (needs Chromium:
+npm run demo:approve                           # 51–53 s: over the limit, the owner approves with a passkey (needs Chromium:
                                                #   npx playwright-core install chromium-headless-shell, once)
 npm run matrix                                 # ~10 min: the table in [MATRIX.md](MATRIX.md), written to docs/evidence/
 npm run site                                   # builds the live browser demo into site/ (src/live.ts -> site/live.js)
-npm run test:site                              # 49 s: that demo end to end in headless Chromium on testnet
+npm run test:site                              # 49–57 s: that demo end to end in headless Chromium on testnet
 
 # Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
 # account's real __check_auth with a real Ed25519 signature.
@@ -34,7 +34,7 @@ Or with Docker: `docker build -t policypass . && docker run -p 4021:4021 -e FACI
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 
-One command, no keys or config, 44 seconds on testnet (Dec 31). An OpenZeppelin smart account
+One command, no keys or config, 44 to 47 seconds on testnet (Dec 31 runs). An OpenZeppelin smart account
 ([`CBEX4CIJ…`](https://stellar.expert/explorer/testnet/contract/CBEX4CIJROCSGPUZECOXAYVOKF5R3VAD22YU3RQ2LVDRG3D3GGSQTFRL)) gives an agent key a rule on XLM with
 OpenZeppelin's stock `spending_limit`, 2 XLM a day ([rule](https://stellar.expert/explorer/testnet/tx/fa0036d98b7f9193bb1f0dd0ceb58338565c88081857a6c020819f885ec97483)). The agent buys HTTP resources with the
 unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middleware.
@@ -59,7 +59,7 @@ outcome in every step.
 
 ## Over the limit, the owner approves (`npm run demo:approve`)
 
-One command, 53 seconds on testnet on Dec 31 (plus a one-time `npx playwright-core install chromium-headless-shell`). An
+One command, 51 to 53 seconds on testnet in Dec 31 runs (plus a one-time `npx playwright-core install chromium-headless-shell`). An
 OpenZeppelin smart account ([`CBNBJT6Y…`](https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI)) has two rules
 on XLM, both OpenZeppelin's stock code:
 

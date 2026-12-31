@@ -62,7 +62,7 @@
 <section class="live" id="live" aria-labelledby="live-title">
   <h2 id="live-title">Run it in your browser, live on testnet</h2>
   <p>This runs the approval demo from this page, with the repo's own code bundled for the browser: fresh throwaway keys funded by Friendbot, OpenZeppelin's contracts deployed for a new smart account, the agent's 2 XLM-a-day rule, and an approval rule whose second signer is <strong>a passkey you create now</strong> with your own device. Then the agent pays 0.5 XLM, is refused 1.9 XLM by the limit, and you approve the 1.9 XLM with your passkey.</p>
-  <p class="small">What runs where: the PolicyPass facilitator runs in this page with its own throwaway testnet key and pays the fees. The browser skips the HTTP 402 round trip: the page builds the payment requirements and hands the signed payment straight to the facilitator's verify and settle. Testnet only; no wallet or real funds involved. About a dozen transactions, under a minute (49 s in headless Chromium on Dec 31). The tables further down are recorded runs, not live.</p>
+  <p class="small">What runs where: the PolicyPass facilitator runs in this page with its own throwaway testnet key and pays the fees. The browser skips the HTTP 402 round trip: the page builds the payment requirements and hands the signed payment straight to the facilitator's verify and settle. Testnet only; no wallet or real funds involved. About a dozen transactions, under a minute (49–57 s in headless Chromium in Dec 31 runs). The tables further down are recorded runs, not live.</p>
   <p><button id="live-start" type="button">Run on testnet</button> <span id="live-status" class="small" role="status" aria-live="polite"></span></p>
   <div id="live-approve-box" hidden>
     <p><strong>The agent asks you to approve 1.9 XLM.</strong> The account needs your passkey's signature for rule 2. The challenge your device signs is the digest of this exact payment.</p>
@@ -146,8 +146,8 @@
 <h2>Run it</h2>
 <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
 npm ci
-npm run demo                             # 44 s: an agent pays an x402 paywall from a spending-limit wallet
-npm run demo:approve                     # 53 s: over the limit, the owner approves with a passkey
+npm run demo                             # 44–47 s: an agent pays an x402 paywall from a spending-limit wallet
+npm run demo:approve                     # 51–53 s: over the limit, the owner approves with a passkey
 npm run matrix                           # the support matrix, on testnet, with throwaway keys
 npm run probe -- http://localhost:4021   # probe any x402 facilitator
 npm test                                 # offline tests

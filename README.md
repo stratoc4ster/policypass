@@ -74,13 +74,14 @@ sequenceDiagram
 
 ## How to run: a policy wallet pays, from a fresh clone
 
-Node 22.18+; no keys, no config; everything on testnet uses throwaway Friendbot keys. Times are from a fresh
-`git clone` of `5f55f06` on Dec 31, 2026, 09:55 CST (macOS, arm64); transaction hashes differ on every run.
+Node 22.18+; no keys, no config; everything on testnet uses throwaway Friendbot keys. Times are ranges from
+Dec 31, 2026 runs on macOS arm64 ([`timings-2026-12-31.txt`](docs/evidence/timings-2026-12-31.txt)); transaction hashes
+differ on every run.
 
 ```bash
 npm ci                 # 3 s
-npm run verify         # 78 s: typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
-npm run demo:approve   # 53 s: over the limit, the owner approves with a passkey (first time only, also run
+npm run verify         # 1–2 min (51–80 s in Dec 31 runs; a cold Rust build is the slow part): typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
+npm run demo:approve   # 51–53 s: over the limit, the owner approves with a passkey (first time only, also run
                        #   npx playwright-core install chromium-headless-shell; it was already installed here)
 ```
 

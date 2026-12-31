@@ -20,13 +20,13 @@ npm ci
 |---|---|---|---|
 | `npm run typecheck` | offline | ~1 s | exits 0, no output after the `tsc` line |
 | `npm test` | offline | ~4 s | `ℹ tests 66`, `ℹ pass 60`, `ℹ fail 0`, `ℹ skipped 6` (the 6 are the live tests, run by `test:live` and `test:site`) |
-| `cargo test` | offline | ~30 s | all pass; needs Rust 1.100.1 (`rust-toolchain.toml`) |
-| `npm run verify` | **writes to testnet** | ~78 s | a table with `typecheck`, `npm test (offline)`, `cargo test (contracts)` (SKIP without Rust), `npm run demo (live, testnet)`, then `PASS` |
-| `npm run demo` | **writes to testnet** | ~44 s | `/report-1.9: not paid` (`Error(Auth, InvalidAction)`), `/report-1.7: HTTP 200`, `Everything as expected.` |
-| `npm run demo:approve` | **writes to testnet** | ~53 s | 0.5 XLM `HTTP 200`; 1.9 XLM `not paid`; agent + owner passkey 1.9 XLM `HTTP 200`; `Everything as expected.` Needs `npx playwright-core install chromium-headless-shell` once |
+| `cargo test` | offline | ~1–30 s (30 s on a cold build) | all pass; needs Rust 1.100.1 (`rust-toolchain.toml`) |
+| `npm run verify` | **writes to testnet** | ~1–2 min (51–80 s) | a table with `typecheck`, `npm test (offline)`, `cargo test (contracts)` (SKIP without Rust), `npm run demo (live, testnet)`, then `PASS` |
+| `npm run demo` | **writes to testnet** | ~44–47 s | `/report-1.9: not paid` (`Error(Auth, InvalidAction)`), `/report-1.7: HTTP 200`, `Everything as expected.` |
+| `npm run demo:approve` | **writes to testnet** | ~51–53 s | 0.5 XLM `HTTP 200`; 1.9 XLM `not paid`; agent + owner passkey 1.9 XLM `HTTP 200`; `Everything as expected.` Needs `npx playwright-core install chromium-headless-shell` once |
 | `npm run matrix` | **writes to testnet** | ~10 min | rewrites `docs/evidence/matrix.json` and `matrix-run.log` (tracked files) |
 | `npm run test:live` | **writes to testnet** | ~2 min | a control payment and 4 tampered ones to `/verify` over HTTP: control accepted, tampered refused |
-| `npm run test:site` | **writes to testnet** | ~49 s | the browser demo end to end in headless Chromium |
+| `npm run test:site` | **writes to testnet** | ~49–57 s | the browser demo end to end in headless Chromium |
 | `npm run probe -- <url>` | **writes to testnet** | ~4 min | `compatibility: n/6 honest payments accepted · safety: n/5 tampered payments refused` |
 | `npm run site` | offline | seconds | `built site/live.js and site/wasm/` |
 
