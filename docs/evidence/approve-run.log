@@ -1,0 +1,21 @@
+
+> policypass@0.1.0 demo:approve
+> node src/demo-approve.ts --record
+
+Starting headless Chromium with a virtual WebAuthn authenticator; registering the owner's passkey...
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI
+  rule 1: the agent alone, spending_limit 2 XLM a day: https://stellar.expert/explorer/testnet/tx/59bfc884abeabc2778b419855a398f096d1f84c62092ae7156e4079c67358af8
+  rule 2: the agent and the owner's passkey, both required, no limit: https://stellar.expert/explorer/testnet/tx/63a71cf16b86647bb3c529b505cb7b261456cd9edf945350159b028491da7e6c
+
+Paywall behind PolicyPass (fee bound 1,000,000 stroops, setup sponsored)
+1. agent alone, 0.5 XLM: HTTP 200 {"resource":"/item-0.5","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/a7881b6b8b9f598812b6802253a269035522c10b035402afa8986d99cc3a222a (fee 809469 stroops, paid by the facilitator)
+2. agent alone, 1.9 XLM (0.5 + 1.9 is over the 2 XLM limit): not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+3. the owner approves the 1.9 XLM purchase with the passkey (a WebAuthn get in Chromium)
+   agent + owner passkey, 1.9 XLM: HTTP 200 {"resource":"/item-1.9","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac (fee 433529 stroops, paid by the facilitator)
+
+Everything as expected. Wrote docs/evidence/approve-run.json.

@@ -15,7 +15,8 @@
     "typecheck": "tsc",
     "test:live": "LIVE=1 node --test test/live.test.ts",
     "probe": "node src/cli.ts probe",
-    "matrix": "node src/matrix.ts"
+    "matrix": "node src/matrix.ts",
+    "demo:approve": "node src/demo-approve.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

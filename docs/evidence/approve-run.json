@@ -1,0 +1,31 @@
+{
+ "network": "stellar:testnet",
+ "rpc": "https://soroban-testnet.stellar.org",
+ "at": "2026-12-31T03:06:36.784Z",
+ "account": "CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI",
+ "passkeyPublicKey": "045f2b6e990df263d3ba953f484740eeceb45ff9d58553da9d1a399f6a965bb6994e95864db10d60e6c7fa61c276718851febcf0eeb4dd68ebb1d958e91edaad44",
+ "agentRule": 1,
+ "agentRuleTx": "59bfc884abeabc2778b419855a398f096d1f84c62092ae7156e4079c67358af8",
+ "approvalRule": 2,
+ "approvalRuleTx": "63a71cf16b86647bb3c529b505cb7b261456cd9edf945350159b028491da7e6c",
+ "payee": "GDGN6XLA4W4XYIFLFJWEPFT4EL6E2VYVQFUQCBPOYNPODBFO3J25UHIW",
+ "payments": {
+  "small": {
+   "status": 200,
+   "transaction": "a7881b6b8b9f598812b6802253a269035522c10b035402afa8986d99cc3a222a",
+   "feeStroops": 809469,
+   "refusal": null
+  },
+  "overLimit": {
+   "status": null,
+   "transaction": null,
+   "feeStroops": null,
+   "refusal": "Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)"
+  },
+  "withApproval": {
+   "status": 200,
+   "transaction": "64d68818cc4a37098de47ac1d633003ae26bd566414b943ff07aa5352bd9d1ac",
+   "feeStroops": 433529
+  }
+ }
+}

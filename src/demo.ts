@@ -5,69 +5,19 @@
  * more than its rule has left today, and the account's own spending_limit refuses to authorize it.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import { Keypair } from '@stellar/stellar-sdk';
-import { x402Client } from '@x402/core/client';
-import { decodePaymentResponseHeader } from '@x402/core/http';
-import { HTTPFacilitatorClient, x402ResourceServer } from '@x402/core/server';
-import { paymentMiddleware } from '@x402/express';
-import { wrapFetchWithPayment } from '@x402/fetch';
 import { createEd25519Signer } from '@x402/stellar';
 import { ExactStellarScheme as StellarClient } from '@x402/stellar/exact/client';
 import { ExactStellarScheme as StockFacilitator } from '@x402/stellar/exact/facilitator';
-import { ExactStellarScheme as StellarServer } from '@x402/stellar/exact/server';
-import express from 'express';
 import type { FeePolicy } from './scheme.ts';
-import { facilitatorServer } from './server.ts';
+import { network, paidRequest, paywall, tryPaidRequest } from './paywall.ts';
 import { addAgentRule, clientSigner, contractLink, createAccount, DAY, deploy, txLink, UNIT } from './setup.ts';
-import { fund, i128, type RuleKey, RPC_URL, server, struct, u32, XLM } from './stellar.ts';
+import { fund, i128, RPC_URL, struct, u32, XLM } from './stellar.ts';
 
-const network = 'stellar:testnet' as const;
 const price = { amount: String(UNIT / 10n), asset: XLM }; // 0.1 XLM
-const xlm = (tenths: bigint) => ({ amount: String((tenths * UNIT) / 10n), asset: XLM });
-
-/** A PolicyPass facilitator and a paid route behind it, both on local ports; returns the route's URL. */
-async function paidRoute(facilitatorSecret: string, payTo: string, feePolicy: Partial<FeePolicy> = {}) {
-  const listen = async (s: { listen(p: number): import('node:http').Server }) => {
-    const h = s.listen(0);
-    await new Promise((r) => h.once('listening', r));
-    h.unref();
-    return (h.address() as AddressInfo).port;
-  };
-  const facilitatorUrl = `http://127.0.0.1:${await listen(facilitatorServer(facilitatorSecret, feePolicy))}`;
-  const app = express();
-  const resources = new x402ResourceServer(new HTTPFacilitatorClient({ url: facilitatorUrl })).register(network, new StellarServer());
-  app.use(paymentMiddleware({
-    'GET /forecast': { accepts: { scheme: 'exact', network, payTo, price }, description: 'A paid forecast' },
-    'GET /report-1.9': { accepts: { scheme: 'exact', network, payTo, price: xlm(19n) }, description: 'A 1.9 XLM report' },
-    'GET /report-1.7': { accepts: { scheme: 'exact', network, payTo, price: xlm(17n) }, description: 'A 1.7 XLM report' },
-  }, resources));
-  app.get('/forecast', (_req, res) => { res.json({ forecast: 'clear skies over the testnet' }); });
-  app.get(['/report-1.9', '/report-1.7'], (_req, res) => { res.json({ report: 'a long one' }); });
-  return `http://127.0.0.1:${await listen(app)}/forecast`;
-}
-
-/** One request through the unmodified x402 fetch client; returns the status, settlement and the fee it cost. */
-async function paidRequest(label: string, url: string, k: RuleKey) {
-  const client = x402Client.fromConfig({
-    schemes: [{ network, client: new StellarClient(clientSigner(k), { url: RPC_URL }) }],
-    // The client's own cap is loose (2 XLM a payment) so that the account's on-chain rule is what decides.
-    spendControls: { allowedAssets: [{ network, asset: XLM, maxAmountPerPayment: String(2n * UNIT) }] },
-  });
-  const res = await wrapFetchWithPayment(fetch, client)(url);
-  const header = res.headers.get('PAYMENT-RESPONSE') ?? res.headers.get('X-PAYMENT-RESPONSE');
-  const settled = header ? decodePaymentResponseHeader(header) : null;
-  let fee: number | null = null;
-  if (settled?.transaction) {
-    const done = await server.getTransaction(settled.transaction);
-    // shortcut: the SDK's typings don't expose the decoded result's fee, though it is there.
-    fee = done.status === 'SUCCESS' ? Number((done.resultXdr as unknown as { feeCharged: bigint }).feeCharged) : null;
-  }
-  const body = await res.text();
-  console.log(`${label}: HTTP ${res.status} ${res.status === 200 ? body : ''}`);
-  if (settled?.transaction) console.log(`  paid from the smart account: ${txLink(settled.transaction)} (fee ${fee} stroops, paid by the facilitator)`);
-  return { status: res.status, transaction: settled?.transaction ?? null, feeStroops: fee };
-}
+// Routes of the demo paywall and their prices in tenths of an XLM.
+const routes = { '/forecast': 1n, '/report-1.9': 19n, '/report-1.7': 17n };
+const paidRoute = async (secret: string, payTo: string, feePolicy: Partial<FeePolicy> = {}) => `${await paywall(secret, payTo, routes, feePolicy)}/forecast`;
 
 const run: Record<string, unknown> = { network, rpc: RPC_URL, at: new Date().toISOString() };
 const [payer, owner, agent, payee, facilitatorKey] = [Keypair.random(), Keypair.random(), Keypair.random(), Keypair.random(), Keypair.random()];
@@ -111,16 +61,7 @@ run.policyPass = { refusedByDefault: refused, setupSponsored: first, defaultPoli
 // limit: the account's spending_limit refuses to authorize it, so the client can't even build the payment. The control:
 // a 1.7 XLM report, from the same agent a moment later, fits under the limit and is paid. The account holds 4.8 XLM,
 // so the balance is not what refuses the first one.
-const buy = async (path: string) => {
-  try {
-    const r = await paidRequest(`PolicyPass, default fee policy, ${path}`, defaults.replace('/forecast', path), agentKey);
-    return { ...r, refusal: r.status === 200 ? null : `HTTP ${r.status}` };
-  } catch (e) {
-    console.log(`PolicyPass, default fee policy, ${path}: not paid, the x402 client could not build the payment`);
-    console.log(`  ${(e as Error).message}`);
-    return { status: null, transaction: null, feeStroops: null, refusal: (e as Error).message };
-  }
-};
+const buy = (path: string) => tryPaidRequest(`PolicyPass, default fee policy, ${path}`, defaults.replace('/forecast', path), agentKey);
 console.log('\nThe rule still holds: 0.2 XLM spent today of 2 XLM');
 const overLimit = await buy('/report-1.9');
 const underLimit = await buy('/report-1.7');
