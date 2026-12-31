@@ -1,12 +1,20 @@
-# Add x402 payments to an OpenZeppelin smart wallet in 10 minutes
+# Add x402 payments to an OpenZeppelin smart wallet
 
 For wallet and agent builders on Stellar testnet. You have (or will deploy) an OpenZeppelin `stellar-accounts` 0.8.0
 smart account, and you want your agent to pay x402 resources from it, with the owner's on-chain rules still in force.
-Every snippet below is copied from code in this repo that runs in `npm run demo` or `npm run demo:approve`, and is
-covered by the test named under it. Only OpenZeppelin smart accounts were tested; see the README's
-[Limits](../README.md#limits).
+PolicyPass is not a published package: clone the repo and copy what you need.
 
-## 1. Run a facilitator that accepts smart-account payments (2 minutes)
+| Copy | For |
+|---|---|
+| `src/scheme.ts`, `src/server.ts`, `src/stellar.ts` | the facilitator (or run it as is: step 1) |
+| `src/paywall.ts` | a paywall in front of it (step 2) |
+| `src/setup.ts`, `src/stellar.ts`, `wasm/` | adding rules to the account and the agent's x402 signer (steps 3 and 4) |
+| `src/browser-passkey.ts` | an owner passkey from a WebAuthn authenticator (optional) |
+
+Every snippet below is copied from code that runs in `npm run demo` or `npm run demo:approve`, and is covered by the
+test named under it. Only OpenZeppelin smart accounts were tested; see the README's [Limits](../README.md#limits).
+
+## 1. Run a facilitator that accepts smart-account payments
 
 The facilitator pays every fee, so it needs a funded testnet key.
 
@@ -17,7 +25,7 @@ npm run facilitator          # PolicyPass on http://localhost:4021: GET /support
 ```
 
 Or `docker build -t policypass . && docker run -p 4021:4021 -e FACILITATOR_SECRET policypass`. The fee bounds are
-environment variables (defaults shown; `src/server.ts`):
+environment variables, read in `src/server.ts`; the defaults are `DEFAULT_FEE_POLICY` in `src/scheme.ts:60`:
 
 | Env | Default | Meaning |
 |---|---|---|
@@ -25,16 +33,14 @@ environment variables (defaults shown; `src/server.ts`):
 | `XLM_FEE_SHARE` | 0.5 | most fee as a share of an XLM payment's value |
 | `DAILY_PAYER_BUDGET_STROOPS` | 1000000 | most fees one payer may cost per UTC day (in memory, per process) |
 
-With the defaults, a smart wallet's later payments pass (10,415 to 80,586 stroops in the matrix) and its first payment
-through a new rule is refused, because it pays rent on the rule's state. To pay first payments too, raise all three,
-as every *setup sponsored* run does: `MAX_FEE_STROOPS=1000000 XLM_FEE_SHARE=1 DAILY_PAYER_BUDGET_STROOPS=5000000`. The
-facilitator then pays up to 82% of a 0.1 XLM payment for that first payment
-([setup sponsored](../README.md#setup-sponsored)).
+The defaults refuse a rule's first payment, which pays rent on the rule's state. To accept it, raise all three, as
+the recorded runs do: `MAX_FEE_STROOPS=1000000 XLM_FEE_SHARE=1 DAILY_PAYER_BUDGET_STROOPS=5000000` (what that costs:
+[setup sponsored](../README.md#setup-sponsored)).
 
 Tested by: `test/builders.test.ts` ("the facilitator serves the x402 HTTP interface"), `test/fee-policy.test.ts`,
 `test/verify.test.ts`.
 
-## 2. Put a paywall in front of it (2 minutes)
+## 2. Put a paywall in front of it
 
 Unmodified `@x402/express` middleware, pointed at the facilitator (`paywall` in `src/paywall.ts`):
 
@@ -51,7 +57,7 @@ payment gets HTTP 402 with the price, asset and payee in the `PAYMENT-REQUIRED` 
 
 Tested by: `test/builders.test.ts` ("a paywall behind it answers 402 with the price, asset and payee").
 
-## 3. Give the agent a rule on the smart account (3 minutes)
+## 3. Give the agent a rule on the smart account
 
 The owner adds a context rule scoped to the XLM contract, with the agent's key as signer and OpenZeppelin's
 `spending_limit` as policy (`src/demo-approve.ts`, using `addAgentRule` from `src/setup.ts`):
@@ -69,14 +75,15 @@ const approval = await addRule(ownerKey, payer, 'owner approval', [external(ed, 
 
 Rule shapes that pay through PolicyPass in the recorded runs: a single Ed25519 or passkey signer; a signer plus
 `spending_limit`; two signers plus `simple_threshold` (2-of-2); two signers with no policy (the approval rule); and the
-same account deployed as a CAP-85 external reference. The stock facilitator refuses the policy ones, because their
-policies emit events and cost more than its 50,000-stroop ceiling.
+same account deployed as a CAP-85 external reference. In the matrix the stock facilitator refuses the spending-limit
+rule (fee over its 50,000-stroop ceiling) and the multisig rule (its policy's event); the approval rule was not run
+against it.
 
 Tested by: `contracts/account/tests/policies.rs` (each rule's allow and deny path through the account's real
 `__check_auth`, including "over_the_limit_the_owner_cosigns_through_an_approval_rule") and
 `contracts/webauthn-verifier/tests/chromium.rs` (real Chromium passkey assertions).
 
-## 4. Pay from the agent (3 minutes)
+## 4. Pay from the agent
 
 The unmodified `@x402/fetch` client with a signer that signs auth entries for the smart account through the agent's
 rule (`paidRequest` in `src/paywall.ts`; `clientSigner` in `src/setup.ts`):

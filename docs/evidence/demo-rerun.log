@@ -1,0 +1,26 @@
+
+> policypass@0.1.0 demo
+> node src/demo.ts
+
+Funding throwaway testnet keys with Friendbot...
+Deploying OpenZeppelin contracts (stellar-accounts 0.8.0, unchanged)...
+  smart account https://stellar.expert/explorer/testnet/contract/CBHMV2GUVSSEXKC5PKFWPHW5RQIH5WYDROYSB2PTJ6CE4IDK7UH6JLH2
+  agent rule 1 with OpenZeppelin's spending_limit (2 XLM a day): https://stellar.expert/explorer/testnet/tx/1c47c469d9088dcd796c663b798d88dc3cee8e92854a94598507388bf88275c7
+
+Stock @x402/stellar facilitator: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 921471 stroops exceeds ceiling 50000 stroops
+  ...with no fee ceiling at all: isValid=false invalid_exact_stellar_payload_event_not_transfer
+PolicyPass, default fee policy, same payment: isValid=false invalid_exact_stellar_payload_fee_exceeds_maximum simulation-derived fee 921471 stroops exceeds ceiling 100000 stroops
+
+PolicyPass, default fee policy, first payment: HTTP 402 
+PolicyPass, setup sponsored (fee bound 1,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/95f217f15c7ed2f81ea54c82b0fbc999468944929ecb91c4404c8a009e69907f (fee 798621 stroops, paid by the facilitator)
+PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/03dc64bdc0ac5206c68e776b98e7091e4f93bfe41c68bba03615579e07420cf2 (fee 81789 stroops, paid by the facilitator)
+
+The rule still holds: 0.2 XLM spent today of 2 XLM
+PolicyPass, default fee policy, /report-1.9: not paid, the x402 client could not build the payment
+  Failed to create payment payload: Stellar simulation failed with error message: HostError: Error(Auth, InvalidAction)
+PolicyPass, default fee policy, /report-1.7: HTTP 200 {"resource":"/report-1.7","note":"paid for over x402"}
+  paid from the smart account: https://stellar.expert/explorer/testnet/tx/1fe68e99ca25753b27019aeb6be48a064b1e6fbf0948434f85ffc4ad109da90a (fee 81827 stroops, paid by the facilitator)
+
+Everything as expected. Wrote .policypass/demo-run.json (npm run demo -- --record refreshes the committed demo-run.json).

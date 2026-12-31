@@ -17,7 +17,7 @@
   a { color: var(--accent); }
   code, pre { font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
   code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
-  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
   pre code { background: none; padding: 0; }
   .wide { overflow-x: auto; width: min(1080px, 96vw); position: relative; left: 50%; transform: translateX(-50%); }
   .wide table { min-width: 900px; font-size: 0.82rem; }
@@ -121,7 +121,7 @@ npm run matrix                           # the support matrix, on testnet, with 
 npm run probe -- http://localhost:4021   # probe any x402 facilitator
 npm test                                 # offline tests
 cargo test                               # contract tests: each policy's allow and deny path</code></pre>
-<p>Building a wallet or an agent? <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/WALLET_BUILDERS.md">Add x402 payments to an OpenZeppelin smart wallet in 10 minutes</a>. Checking the claims? <code>npm run verify</code> runs the tests and the live demo and ends with a PASS/FAIL table.</p>
+<p>Building a wallet or an agent? <a href="https://github.com/stratoc4ster/policypass/blob/main/docs/WALLET_BUILDERS.md">Add x402 payments to an OpenZeppelin smart wallet</a> (which files to copy, and the code for each step). Checking the claims? <code>npm run verify</code> runs the tests and the live demo and ends with a PASS/FAIL table.</p>
 <p>Serve the facilitator with <code>FACILITATOR_SECRET=S... npm run facilitator</code> (a funded testnet key: <code>stellar keys generate pp --network testnet --fund</code>) (or the Dockerfile) and point an x402 resource server at <code>http://localhost:4021</code>.</p>
 
 <h2>Limits</h2>
