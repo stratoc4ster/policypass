@@ -13,16 +13,18 @@ const from = log.findIndex((l) => l.startsWith('Paywall behind PolicyPass'));
 const to = log.findIndex((l) => l.startsWith('Everything as expected'));
 if (from < 0 || to < 0) throw new Error('approve-run.log does not look like a demo:approve transcript');
 const short = (l: string) => l.replace(/https:\/\/stellar\.expert\/explorer\/testnet\/tx\/([0-9a-f]{8})[0-9a-f]{56}/g, 'tx $1…');
-const lines = ['$ npm run demo:approve', ...log.slice(from, to + 1).filter(Boolean).map(short).map((l) => l.replace(' Wrote docs/evidence/approve-run.json.', ''))];
+const lines = ['$ npm run demo:approve', ...log.slice(from, to + 1).filter(Boolean).map(short).map((l) => l.replace(' Wrote docs/evidence/approve-run.json.', ''))]
+  // Break the long simulation error after its prefix, so it wraps cleanly.
+  .flatMap((l) => (l.includes('error message: ') ? l.split(/(?<=error message:) /).map((p, i) => (i ? `    ${p}` : p)) : [l]));
 
-const FPS = 10, TYPE = 3; // the command types out; output lines appear one by one, results hold a little longer
+const FPS = 10; // output lines appear one by one; results hold a little longer
 const schedule: number[] = []; // frame at which line i appears
-let f = 2;
+let f = 0;
 for (const [i, l] of lines.entries()) {
   schedule.push(f);
-  f += i === 0 ? Math.ceil(l.length / TYPE) + 4 : /HTTP 200|not paid|Everything/.test(l) ? 8 : 4;
+  f += i === 0 ? 6 : /HTTP 200|not paid|Everything/.test(l) ? 8 : 4;
 }
-const total = f + 18;
+const total = f + 25; // hold the final frame 2.5 s
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const paint = (l: string) => esc(l)
@@ -32,12 +34,12 @@ const paint = (l: string) => esc(l)
 const html = (frame: number) => {
   const shown = lines.map((l, i) => {
     if (frame < schedule[i]!) return '';
-    if (i === 0) return `<div class="cmd">${esc(l.slice(0, Math.min(l.length, (frame - schedule[0]!) * TYPE)))}</div>`;
+    if (i === 0) return `<div class="cmd">${esc(l)}</div>`; // shown from the first frame, so a static preview isn't empty
     return `<div>${paint(l)}</div>`;
   }).join('');
   return `<!doctype html><style>
-    body{margin:0;background:#fcfaf8;font:14px/1.55 ui-monospace,Menlo,monospace;color:#190f0b}
-    .win{margin:18px;border:1px solid #eee8e3;border-radius:10px;background:#fff;padding:14px 18px;height:364px;box-sizing:border-box}
+    body{margin:0;background:#fcfaf8;font:17px/1.5 ui-monospace,Menlo,monospace;color:#190f0b}
+    .win{margin:18px;border:1px solid #eee8e3;border-radius:10px;background:#fff;padding:14px 18px;height:394px;box-sizing:border-box}
     .bar{font:600 12px ui-sans-serif,-apple-system,sans-serif;color:#7a6f69;margin-bottom:10px;letter-spacing:.04em}
     .cmd{color:#7a6f69} b{font-weight:700} .ok{color:#ff4f00} .no{color:#190f0b;text-decoration:underline}
     div{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -48,7 +50,7 @@ const dir = new URL('../.policypass/gif-frames/', import.meta.url);
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1040, height: 400 } });
+const page = await browser.newPage({ viewport: { width: 1000, height: 430 } });
 for (let i = 0; i < total; i++) {
   await page.setContent(html(i));
   await page.screenshot({ path: new URL(`f${String(i).padStart(4, '0')}.png`, dir).pathname });
