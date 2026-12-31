@@ -1,42 +1,36 @@
 # PolicyPass
 
-**Stellar smart wallets with spending rules can pay x402.** PolicyPass is an x402 facilitator for Stellar, plus
-`policypass probe`, a kit that checks any facilitator against six kinds of wallet and five tampered payments. The
-matrix below is the proof. Every smart wallet tested is an OpenZeppelin `stellar-accounts` 0.8.0 smart account; no
-other smart-account implementation was tested.
+**Stellar smart wallets with spending rules can pay x402.** Today the stock x402 facilitator for Stellar refuses
+payments from smart wallets with a spending limit or a multisig. PolicyPass accepts them, and the wallet's limit still
+holds while the agent pays.
 
-Site: <https://stratoc4ster.github.io/policypass/> · Repo: <https://github.com/stratoc4ster/policypass>
+| 0.1 XLM payments on testnet ([matrix](#the-support-matrix-live-on-stellar-testnet)) | stock `@x402/stellar` 2.35.0 | PolicyPass, default settings |
+|---|---|---|
+| smart wallet with a plain signer (Ed25519, passkey, CAP-85), after its first payment | paid, 3 of 3 | paid, 3 of 3 |
+| smart wallet with a policy (spending limit, 2-of-2 multisig), after its first payment | refused, 2 of 2 | paid, 2 of 2 |
+| tampered payment (5 kinds) | refused, 5 of 5 | refused, 5 of 5 |
 
-**Why.** Agents should pay from smart accounts: a passkey, a multisig, a spending limit, keys that can't drain the
-account. The stock `@x402/stellar` facilitator refuses most of those payments, so the safest wallets are the ones that
-can't pay.
+A wallet's *first* payment through a new rule also pays rent on the rule's state, about 10 to 53 times the cost of
+its later payments. The stock facilitator refuses each tested smart wallet's first payment; PolicyPass refuses them by default
+and pays them when the operator [sponsors setup](#setup-sponsored).
 
-**What it adds.** An agent can pay for HTTP resources over x402 from a Stellar smart account whose owner set the
-rules on chain, and the rules keep holding while it pays: the OpenZeppelin `spending_limit` that lets a 0.1 XLM request
-through still stops a purchase that would break the daily limit ([demo](#the-x402-http-flow-end-to-end-npm-run-demo)).
-The limit is enforced by the account's own contract, not by the agent's client or the facilitator. `policypass probe` makes
-that testable for any x402 facilitator on Stellar: which kinds of smart wallet can pay through it, and whether it
-refuses tampered payments.
+- **The limit still holds** ([`npm run demo`](#the-x402-http-flow-end-to-end-npm-run-demo)): an agent pays an x402
+  paywall from a wallet with a 2 XLM daily `spending_limit`; the wallet refuses a 1.9 XLM purchase that would break the
+  limit and pays a 1.7 XLM one.
+- **Over the limit, the owner approves** ([`npm run demo:approve`](#over-the-limit-the-owner-approves-npm-run-demoapprove)):
+  the agent pays 0.5 XLM alone and is refused 1.9 XLM; the same 1.9 XLM purchase is paid once the owner co-signs with a
+  WebAuthn passkey, checked on chain by OpenZeppelin's verifier.
 
-**Proof, on Stellar testnet:**
+The limit is enforced by the account's own contract, not by the agent's client or the facilitator. The repo has the
+facilitator and `policypass probe`, a kit that checks any x402 facilitator on Stellar against six kinds of wallet and
+five tampered payments. Site: <https://stratoc4ster.github.io/policypass/> · Repo:
+<https://github.com/stratoc4ster/policypass>
 
-- **Matrix** (`npm run matrix`, [below](#the-support-matrix-live-on-stellar-testnet),
-  [`matrix.json`](docs/evidence/matrix.json)): the stock facilitator accepts 1/6 wallets' first payments and 4/6 of
-  their next ones. PolicyPass accepts 6/6 next payments under its default fee policy and 6/6 first payments with setup
-  sponsored; under the default policy it refuses 5/6 first payments on fee, by design. Both refuse 5/5 tampered
-  payments.
-- **Reproduced** from a fresh clone the same evening (Dec 30, 2026, 20:29 CST): all 55 cells had the same outcome and
-  reason; settled fees were 0 to 4.7% higher ([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)).
-- **The limit still holds** (`npm run demo`, [below](#the-x402-http-flow-end-to-end-npm-run-demo)): an agent pays an
-  x402 paywall from a wallet with a 2 XLM daily `spending_limit`, and the wallet refuses a 1.9 XLM purchase that would
-  break the limit while paying a 1.7 XLM one.
-- **Over the limit, the owner approves** (`npm run demo:approve`, [below](#over-the-limit-the-owner-approves-npm-run-demoapprove)):
-  the agent pays 0.5 XLM alone, is refused 1.9 XLM, and the same 1.9 XLM purchase is paid once the owner co-signs with
-  a passkey: a real WebAuthn assertion from headless Chromium's virtual authenticator, checked on chain by
-  OpenZeppelin's webauthn verifier.
-- **Tests:** `npm test` (offline: the event rule, the fee policy, every refusal path) and `cargo test` (each policy's
-  allow and deny path through the smart account's real `__check_auth`) run in CI. `npm test` also lists 5 live tests
-  as skipped: they need testnet, and run with `npm run test:live` (about 2 minutes, Friendbot keys).
+**Evidence.** The matrix run is in [`matrix.json`](docs/evidence/matrix.json); a re-run from a fresh clone the same
+evening (Dec 30, 2026, 20:29 CST) had the same outcome and reason in all 55 cells, with settled fees 0 to 4.7% higher
+([`rerun-2026-12-30/`](docs/evidence/rerun-2026-12-30/)). `npm test` (offline: the event rule, the fee policy, every
+refusal path) and `cargo test` (each policy's allow and deny path through the smart account's real `__check_auth`) run
+in CI. What was and wasn't tested is under [Limits](#limits).
 
 ## The support matrix, live on Stellar testnet
 
@@ -46,8 +40,14 @@ than its *next* ones, so both are shown. Every link is a settled transaction; ev
 reason (fee in stroops).
 
 Columns: (1) stock, first payment; (2) stock, next payment; (3) PolicyPass with its default fee policy, the same first
-payments, verified only; (4) PolicyPass with setup sponsored, first payments, settled; (5) PolicyPass with its default
-fee policy, next payments. Every first payment is a true first: nothing was paid through that rule before.
+payments, verified only; (4) PolicyPass with [setup sponsored](#setup-sponsored), first payments, settled; (5)
+PolicyPass with its default fee policy, next payments. Every first payment is a true first: nothing was paid through
+that rule before.
+
+- **Matrix** (`npm run matrix`, [`matrix.json`](docs/evidence/matrix.json)): the stock facilitator
+  accepts 1/6 wallets' first payments and 4/6 of their next ones. PolicyPass
+  accepts 6/6 next payments under its default fee policy and 6/6 first payments with setup sponsored; under the
+  default policy it refuses 5/6 first payments on fee, by design. Both refuse 5/5 tampered payments.
 
 | Payment | Stock, first payment | Stock, next payment | PolicyPass default policy, first payment (verify only) | PolicyPass, first payment (setup sponsored) | PolicyPass default policy, next payment |
 |---|---|---|---|---|---|
@@ -66,11 +66,10 @@ fee policy, next payments. Every first payment is a true first: nothing was paid
 - **Stock `@x402/stellar` 2.35.0** pays a plain smart account's ongoing payments, but refuses each tested smart wallet's first
   payment (over its fixed 50,000-stroop fee ceiling) and every payment through a policy: a spending limit costs
   ~96,000 stroops each time, and the multisig policy emits an event, which it never allows.
-- **PolicyPass, default fee policy (column 3): 1/6 first payments,** only the classic account. It refuses every smart
-  wallet's first payment on fee, by design: the facilitator pays every fee, and a new rule's first payment costs 10 to
-  50 times more than the next ones.
-  With setup sponsored (column 4, fee bound raised to 1,000,000 stroops) it pays all six, and with the default policy
-  it pays all six wallets' next payments (column 5). It refuses all five tampered payments in every run.
+- **PolicyPass, default fee policy (column 3): 1/6 first payments,** only the classic account. It refuses each smart
+  wallet's first payment on fee, by design (see [the fee policy](#the-fee-policy)). With
+  [setup sponsored](#setup-sponsored) (column 4) it pays all six, and with the default policy it pays all six wallets'
+  next payments (column 5). It refuses all five tampered payments in every run.
 - **Safety rows.** With the default fee bounds, the two malicious policies are refused on fee, as by the stock
   facilitator. The event rule is the backstop once fees are sponsored: in column 4 the policy that emits its own
   `transfer` is refused as `value_event_from_other_contract`.
@@ -80,10 +79,6 @@ fee policy, next payments. Every first payment is a true first: nothing was paid
   `HostError: Error(Context, InternalError)` in recording-mode auth, a host bug fixed in rs-soroban-env on Dec 15, 2026
   ([#1783](https://github.com/stellar/rs-soroban-env/pull/1783)) and not yet in a release. The probe signs the auth
   entry before simulating (`presignedPayload` in `src/probe.ts`), which works today.
-- **Passkey.** In the matrix, a P-256 key in software answers the WebAuthn `get` ceremony (`passkeySigner` in
-  `src/wallets.ts`), checked on chain by OpenZeppelin's webauthn verifier. `npm run demo:approve` uses a real WebAuthn
-  credential instead, from headless Chromium's virtual authenticator ([below](#over-the-limit-the-owner-approves-npm-run-demoapprove)).
-  No hardware authenticator was used.
 
 Logs and full probe outputs: [`docs/evidence/`](docs/evidence/).
 
@@ -95,10 +90,10 @@ key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 ```bash
 npm ci
 npm test                                       # offline, ~2 s: event rule, fee policy, every refusal path, passkey signer
-                                               #   (5 live tests show as skipped; npm run test:live runs them on testnet)
-npm run demo                                   # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
+                                               #   (npm test lists 5 live tests as skipped; npm run test:live runs them)
+npm run demo                                   # ~65 s: an agent pays an x402 paywall from a spending-limit wallet
                                                #   (writes .policypass/demo-run.json; --record refreshes the committed one)
-npm run demo:approve                           # ~3 min: over the limit, the owner approves with a passkey (needs Chromium:
+npm run demo:approve                           # ~75 s: over the limit, the owner approves with a passkey (needs Chromium:
                                                #   npx playwright-core install chromium-headless-shell, once)
 npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
 
@@ -154,7 +149,9 @@ The transaction's only operation is the asset's `transfer`, so the only other co
 own authorization (`__check_auth`) and the contracts it calls; the facilitator never authorizes anything. If that
 code moved any token, the token's own value event would show up, and the payment would be refused.
 
-**The fee policy** (`feeRefusal` in `src/scheme.ts`). The facilitator pays every fee, so an open ceiling would let
+### The fee policy
+
+`feeRefusal` in `src/scheme.ts`. The facilitator pays every fee, so an open ceiling would let
 a payer make it spend more on fees than the payment is worth. All three bounds apply:
 
 | Bound | Default | Env |
@@ -163,18 +160,34 @@ a payer make it spend more on fees than the payment is worth. All three bounds a
 | fee as a share of an XLM payment | 0.5 (half its value) | `XLM_FEE_SHARE` |
 | fees one payer may cost per UTC day | 1,000,000 stroops (0.1 XLM) | `DAILY_PAYER_BUDGET_STROOPS` |
 
-The trade-off: the defaults let all six tested wallets' ongoing payments through (10,415 to 80,586 stroops in the matrix) but
-refuse a new rule's first payment, which pays rent on the rule's state (350,000 to 790,000 stroops): OpenZeppelin's
-smart account extends every entry it reads to 30 days, and a spending limit also writes its first record. An operator who wants new rules to pay from the first call
-raises `MAX_FEE_STROOPS` and accepts sponsoring that setup; one who doesn't leaves the default, and the account owner
-pays that first write some other way. The share bound applies only to XLM payments, because for other assets the
-facilitator has no price. The daily budget is counted in memory, per process, after settlement: concurrent payments
-from one payer can each pass before either is counted, and a restart resets it. A production deployment needs a
-shared store with reservations.
+The trade-off: the defaults let all six tested wallets' later payments through (10,415 to 80,586 stroops in the
+matrix) but refuse a new rule's first payment, which pays rent on the rule's state: OpenZeppelin's smart account
+extends every entry it reads to 30 days, and a spending limit also writes its first record. The smart wallets' first
+payments settled at 354,512 to 819,922 stroops across the matrix and both demos (simulated at up to 945,965), about 10 to
+53 times their later payments in the matrix. The share bound applies only to XLM payments, because for other assets the
+facilitator has no price.
+
+### Setup sponsored
+
+To pay first payments, every run labelled *setup sponsored* raises all three bounds, not only the fee of one payment:
+
+| Run | `MAX_FEE_STROOPS` | `XLM_FEE_SHARE` | `DAILY_PAYER_BUDGET_STROOPS` |
+|---|---|---|---|
+| defaults | 100,000 | 0.5 | 1,000,000 |
+| matrix column 4 (`src/matrix.ts:41`) | 1,000,000 | 1 | 5,000,000 |
+| `npm run demo` (`src/demo.ts:55`) | 1,000,000 | 1 | 2,000,000 |
+| `npm run demo:approve` (`src/demo-approve.ts:36`) | 1,000,000 | 1 | 5,000,000 |
+
+Raising `MAX_FEE_STROOPS` alone is not enough: with the default share of 0.5, a 0.1 XLM payment's fee is capped at
+500,000 stroops, which still refuses the spending-limit and multisig first payments (782,183 and 775,565). With the
+share at 1 the facilitator agrees to pay up to the whole payment's value in fees, and it does pay most of it: the
+spending-limit wallet's first 0.1 XLM payment cost it 782,183 stroops in the matrix and 819,922 in the demo, 78% and
+82% of the 1,000,000-stroop payment. An operator who doesn't want that leaves the defaults, and the account owner pays
+the first write some other way.
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 
-One command, no keys or config, about 3 minutes on testnet. An OpenZeppelin smart account
+One command, no keys or config, about 65 seconds on testnet. An OpenZeppelin smart account
 ([`CBEX4CIJ…`](https://stellar.expert/explorer/testnet/contract/CBEX4CIJROCSGPUZECOXAYVOKF5R3VAD22YU3RQ2LVDRG3D3GGSQTFRL)) gives an agent key a rule on XLM with
 OpenZeppelin's stock `spending_limit`, 2 XLM a day ([rule](https://stellar.expert/explorer/testnet/tx/fa0036d98b7f9193bb1f0dd0ceb58338565c88081857a6c020819f885ec97483)). The agent buys HTTP resources with the
 unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middleware.
@@ -184,7 +197,7 @@ unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middlewar
 | 0.1 XLM, stock `@x402/stellar` 2.35.0 | refused: `fee_exceeds_maximum` (945,965 stroops simulated, ceiling 50,000) |
 | 0.1 XLM, stock, fee ceiling removed | refused: `event_not_transfer` (the policy's event) |
 | 0.1 XLM, PolicyPass, default fee policy, first payment | refused (HTTP 402): the fee is over the 100,000-stroop default |
-| 0.1 XLM, PolicyPass, setup sponsored (bound raised to 1,000,000) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/d1fa67683a9b92ecd83f33ee89a28bee97647ef8ec336828236b5b66813607f2); fee 819,922 stroops |
+| 0.1 XLM, PolicyPass, [setup sponsored](#setup-sponsored) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/d1fa67683a9b92ecd83f33ee89a28bee97647ef8ec336828236b5b66813607f2); fee 819,922 stroops |
 | 0.1 XLM, PolicyPass, default fee policy, second payment | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/8201762cff458373e0083840b6a5745af42ea0a077fdb9e0bbc2f1f2c1cd45b3); fee 83,622 stroops |
 | 1.9 XLM, with 0.2 of the 2 XLM spent today | not paid: the account's `spending_limit` refuses to authorize it, so the client can't build the payment (`Error(Auth, InvalidAction)` in simulation) |
 | 1.7 XLM, a moment later (control: fits under the limit) | HTTP 200, [paid](https://stellar.expert/explorer/testnet/tx/93456606970d0a4ca6aada4965a312271752d905ecf72bec1bbde74fc7c8f8f5); fee 83,526 stroops |
@@ -197,7 +210,7 @@ shows the line is the limit. The run is in [`demo-run.json`](demo-run.json), and
 
 ## Over the limit, the owner approves (`npm run demo:approve`)
 
-One command, about 3 minutes on testnet (plus a one-time `npx playwright-core install chromium-headless-shell`). An
+One command, about 75 seconds on testnet (plus a one-time `npx playwright-core install chromium-headless-shell`). An
 OpenZeppelin smart account ([`CBNBJT6Y…`](https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI)) has two rules
 on XLM, both OpenZeppelin's stock code:
 
@@ -208,7 +221,7 @@ The owner's passkey is registered and used through the browser's own `navigator.
 headless Chromium with a virtual WebAuthn authenticator (`src/browser-passkey.ts`). The browser builds
 `authenticatorData` and `clientDataJSON` and the authenticator signs them; OpenZeppelin's webauthn verifier checks the
 assertion on chain. Every payment goes through the unmodified x402 client and middleware and the PolicyPass
-facilitator, with the fee bound raised to 1,000,000 stroops because each rule's first payment pays rent on its state.
+facilitator with [setup sponsored](#setup-sponsored), because each rule's first payment pays rent on its state.
 
 | Step | Result |
 |---|---|
@@ -242,12 +255,17 @@ submitted upstream yet.
 - **It replaces private methods.** `validateSimulationEvents` and `_verify` are private in `@x402/stellar`'s
   typings. The `@x402/*` packages are pinned to exactly 2.35.0, and a test fails if the stock facilitator stops calling
   them. Making both rules public options upstream would remove the need.
-- **First payments are expensive**, and the facilitator pays them. The default policy refuses them; sponsoring them
-  is an operator decision with a per-payer daily budget as the backstop.
-- The daily budget is counted in memory, per process (see the fee policy above).
-- Only OpenZeppelin `stellar-accounts` smart accounts were tested. CAP-85 accounts need the presigned client path until
-  RPC ships the Dec 15 host fix. The matrix's passkey is a software key; `demo:approve`'s is a WebAuthn credential
-  from Chromium's virtual authenticator. Neither is a hardware authenticator.
+- **First payments are expensive**, and the facilitator pays them: up to 82% of a 0.1 XLM payment (see
+  [setup sponsored](#setup-sponsored)). The default policy refuses them; sponsoring them is an operator decision with
+  a per-payer daily budget as the backstop.
+- **The daily budget is counted in memory, per process, after settlement.** Concurrent payments from one payer can each
+  pass before either is counted, and a restart resets it. A production deployment needs a shared store with
+  reservations.
+- **Only OpenZeppelin `stellar-accounts` 0.8.0 smart accounts were tested**, no other smart-account implementation.
+  CAP-85 accounts need the presigned client path until RPC ships the Dec 15 host fix.
+- **No hardware authenticator was used.** The matrix's passkey is a P-256 key in software that answers the WebAuthn
+  `get` ceremony; `demo:approve`'s is a WebAuthn credential from headless Chromium's virtual authenticator. Both are
+  checked on chain by OpenZeppelin's webauthn verifier.
 - Each verified payment that later fails on chain still costs its fee.
 - `npm install` pulls two transitive packages with high-severity advisories at their pinned versions: `axios` (via
   `@stellar/stellar-sdk`) and `ws` (via `viem`, via `@x402/express`). `package.json` overrides them to the patched

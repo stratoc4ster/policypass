@@ -62,7 +62,7 @@
 </table></div>
 <ul class="small">
   <li><strong>Stock <code>@x402/stellar</code> 2.35.0</strong> pays a plain smart account's ongoing payments, but refuses each tested smart wallet's first payment (fixed 50,000-stroop fee ceiling) and every payment through a policy.</li>
-  <li><strong>PolicyPass, default fee policy: 1/6 first payments</strong> (the classic account). It refuses each tested smart wallet's first payment on fee, by design: it pays every fee, and a new rule's first payment costs 10 to 50 times more than the next. With setup sponsored it pays all six; with the default policy it pays every next payment. It refuses all five tampered payments in every run.</li>
+  <li><strong>PolicyPass, default fee policy: 1/6 first payments</strong> (the classic account). It refuses each tested smart wallet's first payment on fee, by design: it pays every fee, and a new rule's first payment costs about 10 to 53 times more than the next. With setup sponsored (fee bound 1,000,000 stroops, fee share 1, a higher daily budget) it pays all six; with the default policy it pays every next payment. It refuses all five tampered payments in every run.</li>
   <li><strong>Safety rows:</strong> with default bounds the malicious policies are refused on fee, as by the stock facilitator. Once fees are sponsored, the event rule is the backstop: the policy emitting its own transfer is refused as <code>value_event_from_other_contract</code>.</li>
   <li><strong>* CAP-85:</strong> the account's code is an external reference owned by another contract. The unmodified x402 client can't build its payment yet (an RPC simulation bug fixed in the Soroban host on Dec 15, not yet released), so the probe signs the auth entry before simulating. The facilitator side is unchanged.</li>
   <li><strong>Passkey:</strong> in the matrix, a software P-256 key answering the WebAuthn ceremony; in <a href="#approve">the approval demo</a>, a WebAuthn credential from headless Chromium's virtual authenticator. Both are checked on chain by OpenZeppelin's verifier; neither is a hardware authenticator.</li>
@@ -115,8 +115,8 @@
 <h2>Run it</h2>
 <pre><code>git clone https://github.com/stratoc4ster/policypass && cd policypass
 npm ci
-npm run demo                             # ~3 min: an agent pays an x402 paywall from a spending-limit wallet
-npm run demo:approve                     # ~3 min: over the limit, the owner approves with a passkey
+npm run demo                             # ~65 s: an agent pays an x402 paywall from a spending-limit wallet
+npm run demo:approve                     # ~75 s: over the limit, the owner approves with a passkey
 npm run matrix                           # the support matrix, on testnet, with throwaway keys
 npm run probe -- http://localhost:4021   # probe any x402 facilitator
 npm test                                 # offline tests
@@ -125,7 +125,7 @@ cargo test                               # contract tests: each policy's allow a
 
 <h2>Limits</h2>
 <ul>
-  <li>The facilitator pays the fees. A new rule's first payment costs 0.035 to 0.078 XLM, which the default policy refuses; an operator who wants new rules to pay at once raises the per-payment bound.</li>
+  <li>The facilitator pays the fees. A smart wallet's first payment through a new rule settled at 0.035 to 0.082 XLM in these runs, up to 82% of a 0.1 XLM payment. The default policy refuses it; to pay it, an operator raises the per-payment bound and the fee share (a 0.5 share caps a 0.1 XLM payment's fee at 0.05 XLM) and accepts that cost.</li>
   <li>The daily budget is counted in memory, per process.</li>
   <li>It overrides two methods that are private in <code>@x402/stellar</code> 2.35.0, which is pinned and checked by a test. A patch that makes both rules public options of the stock facilitator, tested against the x402 repo, is in <a href="https://github.com/stratoc4ster/policypass/tree/main/docs/upstream"><code>docs/upstream/</code></a>; it has not been submitted upstream yet.</li>
   <li>Testnet only. Not audited.</li>
