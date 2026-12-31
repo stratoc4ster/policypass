@@ -4,6 +4,8 @@
 payments from smart wallets with a spending limit or a multisig. PolicyPass accepts them, and the wallet's limit still
 holds while the agent pays.
 
+![Recorded run of npm run demo:approve on Stellar testnet: the agent pays 0.5 XLM alone (HTTP 200), a 1.9 XLM purchase over its 2 XLM daily limit is not paid, then the owner approves with a passkey and the same 1.9 XLM purchase is paid (HTTP 200).](docs/media/demo-approve.gif)
+
 | 0.1 XLM payments on testnet ([matrix](#the-support-matrix-live-on-stellar-testnet)) | stock `@x402/stellar` 2.35.0 | PolicyPass, default settings |
 |---|---|---|
 | smart wallet with a plain signer (Ed25519, passkey, CAP-85), after its first payment | paid, 3 of 3 | paid, 3 of 3 |
@@ -20,6 +22,29 @@ and pays them when the operator [sponsors setup](#setup-sponsored).
 - **Over the limit, the owner approves** ([`npm run demo:approve`](#over-the-limit-the-owner-approves-npm-run-demoapprove)):
   the agent pays 0.5 XLM alone and is refused 1.9 XLM; the same 1.9 XLM purchase is paid once the owner co-signs with a
   WebAuthn passkey, checked on chain by OpenZeppelin's verifier.
+
+**Building a wallet or an agent?** [Add x402 payments to an OpenZeppelin smart wallet in 10 minutes](docs/WALLET_BUILDERS.md).
+**Checking the claims?** `npm run verify` runs the tests and the live demo and ends with a PASS/FAIL table; the repo
+opens in a dev container (`.devcontainer/`) with Node, the pinned Rust and Chromium installed.
+
+```mermaid
+sequenceDiagram
+    participant A as Agent (x402 client)
+    participant R as Resource server
+    participant F as PolicyPass facilitator
+    participant S as Smart account (OpenZeppelin)
+    A->>R: GET /item
+    R-->>A: 402, price and payee
+    A->>S: simulate and sign the transfer through a rule (agent key, or agent + owner passkey)
+    Note over A,S: over the limit, the account refuses here and nothing is paid
+    A->>R: GET /item with the signed payment
+    R->>F: /verify
+    F->>S: simulate: __check_auth runs the rule's policy (spending limit)
+    S-->>F: allowed, or refused over the limit
+    R->>F: /settle
+    F-->>R: settled transaction
+    R-->>A: 200 and the resource
+```
 
 The limit is enforced by the account's own contract, not by the agent's client or the facilitator. The repo has the
 facilitator and `policypass probe`, a kit that checks any x402 facilitator on Stellar against six kinds of wallet and
@@ -89,6 +114,7 @@ key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 
 ```bash
 npm ci
+npm run verify                                 # ~1 min: typecheck, npm test, cargo test (if installed), live demo, PASS/FAIL table
 npm test                                       # offline, ~2 s: event rule, fee policy, every refusal path, passkey signer
                                                #   (npm test lists 5 live tests as skipped; npm run test:live runs them)
 npm run demo                                   # ~65 s: an agent pays an x402 paywall from a spending-limit wallet
