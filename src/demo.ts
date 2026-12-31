@@ -4,7 +4,7 @@
  * The stock facilitator refuses the payment; PolicyPass settles it within its fee policy. Then the agent tries to buy
  * more than its rule has left today, and the account's own spending_limit refuses to authorize it.
  */
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { Keypair } from '@stellar/stellar-sdk';
 import { x402Client } from '@x402/core/client';
@@ -127,7 +127,12 @@ const underLimit = await buy('/report-1.7');
 const limitHeld = overLimit.status === null && underLimit.status === 200;
 run.spendingLimit = { overLimit, underLimit };
 
-writeFileSync(new URL('../demo-run.json', import.meta.url), `${JSON.stringify(run, (_k, v) => (typeof v === 'bigint' ? v.toString() : v), 1)}\n`);
+// A run goes to the gitignored .policypass/ so it never dirties the committed evidence; --record refreshes
+// demo-run.json, the run the README and site cite.
+const record = process.argv.includes('--record');
+const out = new URL(record ? '../demo-run.json' : '../.policypass/demo-run.json', import.meta.url);
+mkdirSync(new URL('.', out), { recursive: true });
+writeFileSync(out, `${JSON.stringify(run, (_k, v) => (typeof v === 'bigint' ? v.toString() : v), 1)}\n`);
 const ok = !policyPassDefault.isValid && !stock.isValid && !stockAnyFee.isValid && refused.status === 402 && first.status === 200 && second.status === 200 && limitHeld;
-console.log(ok ? '\nEverything as expected. Wrote demo-run.json.' : '\nUnexpected result: see above.');
+console.log(ok ? `\nEverything as expected. Wrote ${record ? 'demo-run.json' : '.policypass/demo-run.json (npm run demo -- --record refreshes the committed demo-run.json)'}.` : '\nUnexpected result: see above.');
 process.exit(ok ? 0 : 1);
