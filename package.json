@@ -16,7 +16,8 @@
     "test:live": "LIVE=1 node --test test/live.test.ts",
     "probe": "node src/cli.ts probe",
     "matrix": "node src/matrix.ts",
-    "demo:approve": "node src/demo-approve.ts"
+    "demo:approve": "node src/demo-approve.ts",
+    "verify": "node scripts/verify.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

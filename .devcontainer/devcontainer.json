@@ -1,0 +1,9 @@
+{
+  "name": "PolicyPass",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": { "version": "1.100.1", "targets": "wasm32v1-none" }
+  },
+  "postCreateCommand": "npm ci && npx playwright-core install --with-deps chromium-headless-shell && cargo --version",
+  "customizations": { "codespaces": { "openFiles": ["README.md"] } }
+}
