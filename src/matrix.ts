@@ -23,10 +23,14 @@ const listen = async (stock: boolean, feePolicy: Partial<FeePolicy> = {}) => {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 };
 
-// The facilitators log failed simulations; in this run those come from the tampered transaction, so say so.
+// The stock code logs every failed simulation. The tampered transaction (amount changed after signing) always fails
+// with this auth error, so that one log becomes a short expected line; any other log is printed in full.
 const logError = console.error.bind(console);
+const TAMPERED = /^Simulation error:.*HostError: Error\(Auth, InvalidAction\)/s;
 console.error = (...a: unknown[]) =>
-  logError(String(a[0]).startsWith('Simulation error') ? '  (facilitator log, expected: the tampered transaction)' : '  (facilitator log)', ...a);
+  TAMPERED.test(a.map(String).join(' '))
+    ? console.log('  facilitator: simulation refused the tampered transaction, Error(Auth, InvalidAction) (expected)')
+    : logError('  (facilitator log)', ...a);
 
 const dir = new URL('../docs/evidence/', import.meta.url);
 mkdirSync(dir, { recursive: true });
