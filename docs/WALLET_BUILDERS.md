@@ -121,5 +121,5 @@ Tested by: `test/verify.test.ts` and `test/fee-policy.test.ts` (each code above)
 
 ## Check it end to end
 
-`npm run demo:approve` runs steps 2 to 4 on testnet in about 75 seconds, and `npm run verify` runs the tests and the
+`npm run demo:approve` runs steps 2 to 4 on testnet in 53 seconds, and `npm run verify` runs the tests and the
 live demo with a PASS/FAIL table.

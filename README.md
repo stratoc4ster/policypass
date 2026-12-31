@@ -56,22 +56,24 @@ tested is under [Limits](#limits).
 ## Judge this in 5 minutes
 
 Three commands from a fresh clone (Node 22.18+; no keys, no config; everything on testnet uses throwaway Friendbot
-keys). The excerpts and times are from a fresh `git clone` of `be397af` on Dec 31, 2026, 09:05 CST (macOS, arm64);
+keys). The excerpts and times are from a fresh `git clone` of `5f55f06` on Dec 31, 2026, 09:55 CST (macOS, arm64);
 transaction hashes differ on every run.
 
 ```bash
-npm ci                 # 4 s
-npm run verify         # 122 s: typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
-npm run demo:approve   # 73 s: over the limit, the owner approves with a passkey (first time only, also run
+npm ci                 # 3 s
+npm run verify         # 78 s: typecheck, npm test, cargo test (skipped without Rust), the live demo, PASS/FAIL table
+npm run demo:approve   # 53 s: over the limit, the owner approves with a passkey (first time only, also run
                        #   npx playwright-core install chromium-headless-shell; it was already installed here)
 ```
 
 Testnet can drop a submission: the facilitator then settles once more and prints `retrying once` with the network's
 reason, and `npm run verify` re-runs a failed live step once and says so in its table.
 
-`npm run verify` ends with (transaction-link lines left out here and below; cargo test took 49 s of the 122, and without Rust that row says SKIP):
+`npm run verify` ends with (transaction-link lines left out here and below; cargo test took 30 s of the 78, and without Rust that row says SKIP):
 
 ```text
+facilitator: refused invalid_exact_stellar_payload_fee_exceeds_maximum: simulation-derived fee 1071567 stroops exceeds ceiling 200000 stroops
+
 PolicyPass, default fee policy, first payment: HTTP 402 invalid_exact_stellar_payload_fee_exceeds_maximum
 PolicyPass, setup sponsored (fee bound 2,000,000), first payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
 PolicyPass, default fee policy, second payment: HTTP 200 {"resource":"/forecast","note":"paid for over x402"}
@@ -85,8 +87,8 @@ step                          result  detail
 ----------------------------  ------  ------
 typecheck                     PASS    1 s
 npm test (offline)            PASS    4 s
-cargo test (contracts)        PASS    49 s
-npm run demo (live, testnet)  PASS    67 s
+cargo test (contracts)        PASS    30 s
+npm run demo (live, testnet)  PASS    44 s
 
 PASS
 ```
@@ -157,16 +159,16 @@ key or config is needed for `npm test`, `npm run matrix` or `npm run demo`.
 
 ```bash
 npm ci
-npm run verify                                 # ~1 min: typecheck, npm test, cargo test (if installed), live demo, PASS/FAIL table
-npm test                                       # offline, ~4 s: event rule, fee policy, every refusal path, passkey signer
-                                               #   (npm test lists 5 live tests as skipped; npm run test:live runs them)
-npm run demo                                   # ~65 s: an agent pays an x402 paywall from a spending-limit wallet
+npm run verify                                 # 78 s: typecheck, npm test, cargo test (if installed), live demo, PASS/FAIL table
+npm test                                       # offline, 4 s: event rule, fee policy, every refusal path, passkey signer
+                                               #   (npm test lists 6 live tests as skipped; npm run test:live runs them)
+npm run demo                                   # 44 s: an agent pays an x402 paywall from a spending-limit wallet
                                                #   (writes .policypass/demo-run.json; --record refreshes the committed one)
-npm run demo:approve                           # ~75 s: over the limit, the owner approves with a passkey (needs Chromium:
+npm run demo:approve                           # 53 s: over the limit, the owner approves with a passkey (needs Chromium:
                                                #   npx playwright-core install chromium-headless-shell, once)
 npm run matrix                                 # ~10 min: the table above, written to docs/evidence/
 npm run site                                   # builds the live browser demo into site/ (src/live.ts -> site/live.js)
-npm run test:site                              # ~1 min: that demo end to end in headless Chromium on testnet
+npm run test:site                              # 49 s: that demo end to end in headless Chromium on testnet
 
 # Contract tests (Rust 1.100.1, pinned in rust-toolchain.toml): each policy's allow and deny path through the
 # account's real __check_auth with a real Ed25519 signature.
@@ -273,7 +275,7 @@ the same run passed at 09:55 CST, with the first payment at 929,143 stroops and 
 
 ## The x402 HTTP flow end to end (`npm run demo`)
 
-One command, no keys or config, about 65 seconds on testnet. An OpenZeppelin smart account
+One command, no keys or config, 44 seconds on testnet (Dec 31). An OpenZeppelin smart account
 ([`CBEX4CIJ…`](https://stellar.expert/explorer/testnet/contract/CBEX4CIJROCSGPUZECOXAYVOKF5R3VAD22YU3RQ2LVDRG3D3GGSQTFRL)) gives an agent key a rule on XLM with
 OpenZeppelin's stock `spending_limit`, 2 XLM a day ([rule](https://stellar.expert/explorer/testnet/tx/fa0036d98b7f9193bb1f0dd0ceb58338565c88081857a6c020819f885ec97483)). The agent buys HTTP resources with the
 unmodified `@x402/fetch` client, behind the unmodified `@x402/express` middleware.
@@ -298,7 +300,7 @@ outcome in every step.
 
 ## Over the limit, the owner approves (`npm run demo:approve`)
 
-One command, about 75 seconds on testnet (plus a one-time `npx playwright-core install chromium-headless-shell`). An
+One command, 53 seconds on testnet on Dec 31 (plus a one-time `npx playwright-core install chromium-headless-shell`). An
 OpenZeppelin smart account ([`CBNBJT6Y…`](https://stellar.expert/explorer/testnet/contract/CBNBJT6YK73IFZV7OOJ3347XGS2UPCUSOQEI3YA7SVXMTFIKTSS54RLI)) has two rules
 on XLM, both OpenZeppelin's stock code:
 
